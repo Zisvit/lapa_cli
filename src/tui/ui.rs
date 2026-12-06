@@ -1,4 +1,4 @@
-use super::app::{CatalogView, Screen, TuiState};
+use super::app::{CatalogView, GuidesView, Screen, TuiState};
 use crate::app::AppContext;
 use crate::i18n::pick;
 use crate::lapa::{mascot::Mood, voice};
@@ -49,7 +49,7 @@ fn sparkle(tick: usize, i: usize) -> &'static str {
     S[(tick / 3 + i * 2) % S.len()]
 }
 
-pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
+pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
     let outer = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -109,15 +109,22 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         .split(outer[1]);
 
     let mood = match state.screen {
-        Screen::Home => Mood::Wave,
+        Screen::Home => {
+            const HOME_MOODS: [Mood; 4] = [Mood::Wave, Mood::Think, Mood::Ok, Mood::Sleep];
+            HOME_MOODS[(state.tick / 120) % HOME_MOODS.len()]
+        }
         Screen::Catalog => Mood::Think,
         Screen::Doctor => Mood::Ok,
         Screen::Guides => Mood::Think,
         Screen::Settings => Mood::Ok,
     };
     let voice_line = voice::line(ctx.lang, mood);
-    let art = crate::lapa::mascot::rows();
+    let mut art = crate::lapa::mascot::rows();
+    crate::lapa::mascot::overlay(&mut art, mood, state.tick / 4);
     let mut mascot_lines: Vec<Line> = Vec::new();
+    for _ in 0..crate::lapa::mascot::bob(state.tick) {
+        mascot_lines.push(Line::from(""));
+    }
     let spark_top = format!(
         " {}    {}    {}    {}",
         sparkle(state.tick, 0),
@@ -247,6 +254,8 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
             let inner_h = content_area.height.saturating_sub(2) as usize;
             let needed = items.len() * 3;
             let top_pad = inner_h.saturating_sub(needed) / 2;
+            state.home_rect = Some(content_area);
+            state.home_top_pad = top_pad;
             let mut lines: Vec<ListItem> = Vec::new();
             for _ in 0..top_pad {
                 lines.push(ListItem::new(Line::from("")));
@@ -308,6 +317,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
             f.render_widget(list, content_area);
         }
         Screen::Catalog => {
+            state.catalog_rect = Some(content_area);
             let title = pick(ctx.lang, " Каталог ", " Catalog ");
             if let Some(cat) = &state.catalog {
                 match state.catalog_view {
@@ -472,26 +482,53 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         Screen::Doctor => {
             let mut items: Vec<ListItem> = Vec::new();
             if let Some(checks) = &state.doctor_checks {
+                let ok = checks
+                    .iter()
+                    .filter(|c| matches!(c.status, crate::system::doctor::Status::Ok))
+                    .count();
+                let warn = checks
+                    .iter()
+                    .filter(|c| matches!(c.status, crate::system::doctor::Status::Warn))
+                    .count();
+                let fail = checks
+                    .iter()
+                    .filter(|c| matches!(c.status, crate::system::doctor::Status::Fail))
+                    .count();
+                items.push(ListItem::new(Line::from(vec![
+                    Span::styled(format!("{ok} ok "), Style::default().fg(accent2()).bold()),
+                    Span::styled(format!("· {warn} warn "), Style::default().fg(caution())),
+                    Span::styled(format!("· {fail} fail"), Style::default().fg(danger())),
+                    Span::styled(
+                        pick(ctx.lang, "   (r — перепроверить)", "   (r — re-check)"),
+                        Style::default().fg(dim()),
+                    ),
+                ])));
+                items.push(ListItem::new(Line::from("")));
                 for c in checks {
                     let (mark, style) = match c.status {
-                        crate::system::doctor::Status::Ok => {
-                            ("✔ OK  ", Style::default().fg(accent2()))
-                        }
+                        crate::system::doctor::Status::Ok => ("✔", Style::default().fg(accent2())),
                         crate::system::doctor::Status::Warn => {
-                            ("▲ WARN", Style::default().fg(caution()))
+                            ("▲", Style::default().fg(caution()))
                         }
-                        crate::system::doctor::Status::Fail => {
-                            ("✖ FAIL", Style::default().fg(danger()))
-                        }
+                        crate::system::doctor::Status::Fail => ("✖", Style::default().fg(danger())),
                     };
                     items.push(ListItem::new(Line::from(vec![
-                        Span::styled(format!("{mark}  "), style.bold()),
+                        Span::styled(format!(" {mark} "), style.bold()),
                         Span::styled(
-                            format!("{:<14}", c.name),
+                            format!("{:<15}", c.name),
                             Style::default().fg(Color::White).bold(),
                         ),
                         Span::styled(c.detail.clone(), Style::default().fg(dim())),
                     ])));
+                    if !c.hint.is_empty() {
+                        items.push(ListItem::new(Line::from(vec![
+                            Span::styled("     ", Style::default()),
+                            Span::styled(
+                                format!("└ {}", c.hint),
+                                Style::default().fg(Color::Rgb(110, 115, 135)).italic(),
+                            ),
+                        ])));
+                    }
                 }
             } else {
                 items.push(ListItem::new(Span::styled(
@@ -506,53 +543,156 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
                         .border_type(BorderType::Rounded)
                         .border_style(Style::default().fg(accent2()))
                         .title(Span::styled(
-                            pick(ctx.lang, " Doctor ", " Doctor "),
-                            Style::default().fg(accent2()).bold(),
-                        )),
-                ),
-                content_area,
-            );
-        }
-        Screen::Guides => {
-            let lines = crate::guides::builtin::all()
-                .into_iter()
-                .map(|g| {
-                    let title = if ctx.lang == crate::i18n::Lang::Ru {
-                        g.title_ru
-                    } else {
-                        g.title_en
-                    };
-                    ListItem::new(Line::from(vec![
-                        Span::styled("▸ ", Style::default().fg(accent())),
-                        Span::styled(
-                            format!("{:<10}", g.id),
-                            Style::default().fg(accent2()).bold(),
-                        ),
-                        Span::styled(title, Style::default().fg(Color::White)),
-                    ]))
-                })
-                .collect::<Vec<_>>();
-            f.render_widget(
-                List::new(lines).block(
-                    Block::default()
-                        .borders(Borders::ALL)
-                        .border_type(BorderType::Rounded)
-                        .border_style(Style::default().fg(accent2()))
-                        .title(Span::styled(
-                            pick(ctx.lang, " Гайды ", " Guides "),
+                            pick(ctx.lang, " Доктор системы ", " System doctor "),
                             Style::default().fg(accent2()).bold(),
                         ))
                         .title_bottom(Span::styled(
                             pick(
                                 ctx.lang,
-                                " запуск из CLI: lapa guide <id> ",
-                                " run from CLI: lapa guide <id> ",
+                                " disk · memory · load · services · updates · network ",
+                                " disk · memory · load · services · updates · network ",
                             ),
                             Style::default().fg(dim()),
                         )),
                 ),
                 content_area,
             );
+        }
+        Screen::Guides => {
+            state.guides_rect = Some(content_area);
+            match state.guides_view {
+                GuidesView::List => {
+                    let idx = if state.guides.is_empty() {
+                        0
+                    } else {
+                        state.guides_idx.min(state.guides.len() - 1)
+                    };
+                    let mut items: Vec<ListItem> = Vec::new();
+                    for (i, g) in state.guides.iter().enumerate() {
+                        let title = if ctx.lang == crate::i18n::Lang::Ru {
+                            &g.title_ru
+                        } else {
+                            &g.title_en
+                        };
+                        let is_sel = i == idx;
+                        let pointer = if is_sel { "▌ " } else { "  " };
+                        items.push(
+                            ListItem::new(Line::from(vec![
+                                Span::styled(pointer, Style::default().fg(accent())),
+                                Span::styled(
+                                    format!("{:<9}", g.id),
+                                    Style::default().fg(accent2()).bold(),
+                                ),
+                                Span::styled(
+                                    title.clone(),
+                                    if is_sel {
+                                        Style::default().fg(accent()).bold()
+                                    } else {
+                                        Style::default().fg(Color::White)
+                                    },
+                                ),
+                                Span::styled(
+                                    format!("  · {} ", g.steps.len())
+                                        + pick(ctx.lang, "шагов", "steps"),
+                                    Style::default().fg(dim()),
+                                ),
+                            ]))
+                            .style(if is_sel {
+                                Style::default().bg(Color::Rgb(40, 44, 54))
+                            } else {
+                                Style::default()
+                            }),
+                        );
+                    }
+                    f.render_widget(
+                        List::new(items).block(
+                            Block::default()
+                                .borders(Borders::ALL)
+                                .border_type(BorderType::Rounded)
+                                .border_style(Style::default().fg(accent2_pulse(state.tick)))
+                                .title(Span::styled(
+                                    pick(ctx.lang, " Гайды ", " Guides "),
+                                    Style::default().fg(accent2()).bold(),
+                                ))
+                                .title_bottom(Span::styled(
+                                    state.guide_status.clone().unwrap_or_else(|| {
+                                        pick(
+                                            ctx.lang,
+                                            " Enter открыть · клик мышью тоже работает ",
+                                            " Enter open · mouse click works too ",
+                                        )
+                                        .to_string()
+                                    }),
+                                    Style::default().fg(dim()),
+                                )),
+                        ),
+                        content_area,
+                    );
+                }
+                GuidesView::Detail => {
+                    let Some(g) = state.guides.get(state.guides_idx) else {
+                        state.guides_view = GuidesView::List;
+                        return;
+                    };
+                    let title = if ctx.lang == crate::i18n::Lang::Ru {
+                        &g.title_ru
+                    } else {
+                        &g.title_en
+                    };
+                    let mut items: Vec<ListItem> = Vec::new();
+                    for (n, step) in g.steps.iter().enumerate() {
+                        let (icon, text, style) = match step {
+                            crate::guides::runner::Step::Say(t)
+                            | crate::guides::runner::Step::Note(t) => {
+                                ("🐾", t.clone(), Style::default().fg(Color::White))
+                            }
+                            crate::guides::runner::Step::ShowCommand(c)
+                            | crate::guides::runner::Step::Run(c)
+                            | crate::guides::runner::Step::RunSoft(c) => (
+                                "$",
+                                crate::system::actions::render_command(c),
+                                Style::default().fg(accent2()),
+                            ),
+                            crate::guides::runner::Step::Confirm(q) => {
+                                ("?", q.clone(), Style::default().fg(caution()))
+                            }
+                        };
+                        items.push(ListItem::new(Line::from(vec![
+                            Span::styled(format!("{:>2}. ", n + 1), Style::default().fg(dim())),
+                            Span::styled(format!("{icon} "), Style::default().fg(accent())),
+                            Span::styled(text, style),
+                        ])));
+                    }
+                    items.push(ListItem::new(Line::from("")));
+                    if let Some(st) = &state.guide_status {
+                        items.push(ListItem::new(Span::styled(
+                            st.clone(),
+                            Style::default().fg(accent()),
+                        )));
+                    }
+                    f.render_widget(
+                        List::new(items).block(
+                            Block::default()
+                                .borders(Borders::ALL)
+                                .border_type(BorderType::Rounded)
+                                .border_style(Style::default().fg(accent2_pulse(state.tick)))
+                                .title(Span::styled(
+                                    format!(" {} · {} ", g.id, title),
+                                    Style::default().fg(accent2()).bold(),
+                                ))
+                                .title_bottom(Span::styled(
+                                    pick(
+                                        ctx.lang,
+                                        " Enter/r запустить · q назад ",
+                                        " Enter/r run · q back ",
+                                    ),
+                                    Style::default().fg(dim()),
+                                )),
+                        ),
+                        content_area,
+                    );
+                }
+            }
         }
         Screen::Settings => {
             let overlay = crate::catalog::overlay::Overlay::path();
@@ -614,6 +754,18 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
             " e overlay  q назад  Ctrl+C/X выход  Ctrl+Z пауза ",
             " e overlay  q back  Ctrl+C/X quit  Ctrl+Z suspend ",
         ),
+        Screen::Guides => match state.guides_view {
+            GuidesView::List => pick(
+                ctx.lang,
+                " ↑↓/jk выбрать  Enter открыть  клик мышью  q назад ",
+                " ↑↓/jk choose  Enter open  mouse click  q back ",
+            ),
+            GuidesView::Detail => pick(
+                ctx.lang,
+                " Enter/r запустить  q назад к списку  Ctrl+C/X выход ",
+                " Enter/r run  q back to list  Ctrl+C/X quit ",
+            ),
+        },
         _ => pick(
             ctx.lang,
             " ↑↓/jk навигация  Enter выбрать  q назад/выход  Ctrl+C/X выход  Ctrl+Z пауза ",

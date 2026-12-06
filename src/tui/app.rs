@@ -1,8 +1,12 @@
 use crate::app::AppContext;
 use crate::catalog::{embedded, overlay::Overlay};
+use crate::guides::runner::Guide;
 use crate::system::{detect, doctor};
 use anyhow::Result;
-use crossterm::event::{self, Event, KeyCode, KeyModifiers};
+use crossterm::event::{
+    self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyModifiers, MouseButton,
+    MouseEventKind,
+};
 use crossterm::execute;
 use crossterm::terminal::{
     disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
@@ -27,6 +31,12 @@ pub enum CatalogView {
     Utilities,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GuidesView {
+    List,
+    Detail,
+}
+
 pub struct TuiState {
     pub screen: Screen,
     pub menu_idx: usize,
@@ -38,6 +48,14 @@ pub struct TuiState {
     pub selected_category: Option<String>,
     pub catalog_idx: usize,
     pub sys: crate::system::detect::SystemInfo,
+    pub guides: Vec<Guide>,
+    pub guides_view: GuidesView,
+    pub guides_idx: usize,
+    pub guide_status: Option<String>,
+    pub home_rect: Option<Rect>,
+    pub home_top_pad: usize,
+    pub guides_rect: Option<Rect>,
+    pub catalog_rect: Option<Rect>,
 }
 
 impl TuiState {
@@ -53,6 +71,14 @@ impl TuiState {
             selected_category: None,
             catalog_idx: 0,
             sys: detect::detect(),
+            guides: crate::guides::builtin::all(),
+            guides_view: GuidesView::List,
+            guides_idx: 0,
+            guide_status: None,
+            home_rect: None,
+            home_top_pad: 0,
+            guides_rect: None,
+            catalog_rect: None,
         }
     }
 
@@ -71,11 +97,105 @@ impl TuiState {
             }
             Screen::Doctor => {
                 if self.doctor_checks.is_none() {
-                    let info = detect::detect();
-                    self.doctor_checks = Some(doctor::run_checks(&info));
+                    self.refresh_doctor();
                 }
             }
             _ => {}
+        }
+    }
+
+    pub fn refresh_doctor(&mut self) {
+        let info = detect::detect();
+        self.doctor_checks = Some(doctor::run_checks(&info));
+    }
+
+    pub fn activate(&mut self) {
+        match self.screen {
+            Screen::Home => match self.menu_idx % 6 {
+                0 => self.enter(Screen::Doctor),
+                1 => {
+                    self.catalog_view = CatalogView::Categories;
+                    self.selected_category = None;
+                    self.catalog_idx = 0;
+                    self.enter(Screen::Catalog);
+                }
+                2 => {
+                    self.guides_view = GuidesView::List;
+                    self.enter(Screen::Guides);
+                }
+                3 => self.enter(Screen::Settings),
+                4 => {
+                    self.catalog = None;
+                    self.doctor_checks = None;
+                    self.catalog_view = CatalogView::Categories;
+                    self.selected_category = None;
+                    self.catalog_idx = 0;
+                    self.enter(Screen::Catalog);
+                }
+                _ => self.should_quit = true,
+            },
+            Screen::Catalog => {
+                if self.catalog_view == CatalogView::Categories {
+                    if let Some(cat) = &self.catalog {
+                        let cats = &cat.categories;
+                        if !cats.is_empty() {
+                            let idx = self.catalog_idx.min(cats.len() - 1);
+                            self.selected_category = Some(cats[idx].id.clone());
+                            self.catalog_view = CatalogView::Utilities;
+                            self.catalog_idx = 0;
+                        }
+                    }
+                } else {
+                    self.catalog_view = CatalogView::Categories;
+                    self.selected_category = None;
+                    self.catalog_idx = 0;
+                }
+            }
+            Screen::Guides => match self.guides_view {
+                GuidesView::List => {
+                    if !self.guides.is_empty() {
+                        self.guides_idx = self.guides_idx.min(self.guides.len() - 1);
+                        self.guides_view = GuidesView::Detail;
+                    }
+                }
+                GuidesView::Detail => {}
+            },
+            Screen::Doctor | Screen::Settings => {}
+        }
+    }
+
+    pub fn back(&mut self) {
+        match self.screen {
+            Screen::Home => self.should_quit = true,
+            Screen::Catalog if self.catalog_view == CatalogView::Utilities => {
+                self.catalog_view = CatalogView::Categories;
+                self.selected_category = None;
+                self.catalog_idx = 0;
+            }
+            Screen::Guides if self.guides_view == GuidesView::Detail => {
+                self.guides_view = GuidesView::List;
+            }
+            _ => self.screen = Screen::Home,
+        }
+    }
+
+    pub fn move_down(&mut self) {
+        match self.screen {
+            Screen::Catalog => self.catalog_idx = self.catalog_idx.saturating_add(1),
+            Screen::Guides if self.guides_view == GuidesView::List => {
+                self.guides_idx = self.guides_idx.saturating_add(1);
+            }
+            _ => self.menu_idx = self.menu_idx.saturating_add(1),
+        }
+    }
+
+    pub fn move_up(&mut self) {
+        match self.screen {
+            Screen::Catalog => self.catalog_idx = self.catalog_idx.saturating_sub(1),
+            Screen::Guides if self.guides_view == GuidesView::List => {
+                self.guides_idx = self.guides_idx.saturating_sub(1);
+            }
+            _ => self.menu_idx = self.menu_idx.saturating_sub(1),
         }
     }
 }
@@ -102,13 +222,13 @@ fn edit_overlay_file() -> Result<()> {
 pub fn run(ctx: AppContext) -> Result<()> {
     enable_raw_mode()?;
     let mut stdout = io::stdout();
-    execute!(stdout, EnterAlternateScreen)?;
+    execute!(stdout, EnterAlternateScreen, EnableMouseCapture)?;
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
     let mut state = TuiState::new();
 
     let res = loop {
-        terminal.draw(|f| super::ui::draw(f, &ctx, &state))?;
+        terminal.draw(|f| super::ui::draw(f, &ctx, &mut state))?;
         if event::poll(Duration::from_millis(80))? {
             match event::read()? {
                 Event::Key(key) => {
@@ -121,14 +241,22 @@ pub fn run(ctx: AppContext) -> Result<()> {
                             #[cfg(unix)]
                             {
                                 disable_raw_mode()?;
-                                execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+                                execute!(
+                                    terminal.backend_mut(),
+                                    LeaveAlternateScreen,
+                                    DisableMouseCapture
+                                )?;
                                 terminal.show_cursor()?;
                                 let _ = Command::new("kill")
                                     .args(["-s", "TSTP", &std::process::id().to_string()])
                                     .status();
                                 // resumed
                                 enable_raw_mode()?;
-                                execute!(terminal.backend_mut(), EnterAlternateScreen)?;
+                                execute!(
+                                    terminal.backend_mut(),
+                                    EnterAlternateScreen,
+                                    EnableMouseCapture
+                                )?;
                                 terminal.clear()?;
                             }
                             #[cfg(not(unix))]
@@ -136,89 +264,52 @@ pub fn run(ctx: AppContext) -> Result<()> {
                                 state.should_quit = true;
                             }
                         }
-                        (false, KeyCode::Char('q')) | (false, KeyCode::Esc) => {
-                            if state.screen == Screen::Home {
-                                state.should_quit = true;
-                            } else if state.screen == Screen::Catalog
-                                && state.catalog_view == CatalogView::Utilities
-                            {
-                                state.catalog_view = CatalogView::Categories;
-                                state.selected_category = None;
-                                state.catalog_idx = 0;
-                            } else {
-                                state.screen = Screen::Home;
-                            }
-                        }
-                        (false, KeyCode::Down) | (false, KeyCode::Char('j')) => {
-                            if state.screen == Screen::Catalog {
-                                state.catalog_idx = state.catalog_idx.saturating_add(1);
-                            } else {
-                                state.menu_idx = state.menu_idx.saturating_add(1);
-                            }
-                        }
-                        (false, KeyCode::Up) | (false, KeyCode::Char('k')) => {
-                            if state.screen == Screen::Catalog {
-                                state.catalog_idx = state.catalog_idx.saturating_sub(1);
-                            } else {
-                                state.menu_idx = state.menu_idx.saturating_sub(1);
-                            }
-                        }
+                        (false, KeyCode::Char('q')) | (false, KeyCode::Esc) => state.back(),
+                        (false, KeyCode::Down) | (false, KeyCode::Char('j')) => state.move_down(),
+                        (false, KeyCode::Up) | (false, KeyCode::Char('k')) => state.move_up(),
                         (false, KeyCode::Char('e')) => {
                             if matches!(state.screen, Screen::Catalog | Screen::Settings) {
                                 disable_raw_mode()?;
-                                execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+                                execute!(
+                                    terminal.backend_mut(),
+                                    LeaveAlternateScreen,
+                                    DisableMouseCapture
+                                )?;
                                 terminal.show_cursor()?;
                                 let _ = edit_overlay_file();
                                 enable_raw_mode()?;
-                                execute!(terminal.backend_mut(), EnterAlternateScreen)?;
+                                execute!(
+                                    terminal.backend_mut(),
+                                    EnterAlternateScreen,
+                                    EnableMouseCapture
+                                )?;
                                 terminal.clear()?;
                                 state.catalog = None;
                                 state.enter(Screen::Catalog);
                             }
                         }
-                        (false, KeyCode::Enter) => match state.screen {
-                            Screen::Home => match state.menu_idx % 6 {
-                                0 => state.enter(Screen::Doctor),
-                                1 => {
-                                    state.catalog_view = CatalogView::Categories;
-                                    state.selected_category = None;
-                                    state.catalog_idx = 0;
-                                    state.enter(Screen::Catalog);
-                                }
-                                2 => state.enter(Screen::Guides),
-                                3 => state.enter(Screen::Settings),
-                                4 => {
-                                    state.catalog = None;
-                                    state.doctor_checks = None;
-                                    state.catalog_view = CatalogView::Categories;
-                                    state.selected_category = None;
-                                    state.catalog_idx = 0;
-                                    state.enter(Screen::Catalog);
-                                }
-                                _ => state.should_quit = true,
-                            },
-                            Screen::Catalog => {
-                                if state.catalog_view == CatalogView::Categories {
-                                    if let Some(cat) = &state.catalog {
-                                        let cats = &cat.categories;
-                                        if !cats.is_empty() {
-                                            let idx = state.catalog_idx.min(cats.len() - 1);
-                                            state.selected_category = Some(cats[idx].id.clone());
-                                            state.catalog_view = CatalogView::Utilities;
-                                            state.catalog_idx = 0;
-                                        }
-                                    }
-                                } else {
-                                    state.catalog_view = CatalogView::Categories;
-                                    state.selected_category = None;
-                                    state.catalog_idx = 0;
-                                }
+                        (false, KeyCode::Char('r')) => {
+                            if state.screen == Screen::Doctor {
+                                state.refresh_doctor();
+                            } else if state.screen == Screen::Guides
+                                && state.guides_view == GuidesView::Detail
+                            {
+                                run_selected_guide(&mut terminal, &mut state)?;
                             }
-                            _ => state.screen = Screen::Home,
-                        },
+                        }
+                        (false, KeyCode::Enter) => {
+                            let in_guide_detail = state.screen == Screen::Guides
+                                && state.guides_view == GuidesView::Detail;
+                            if in_guide_detail {
+                                run_selected_guide(&mut terminal, &mut state)?;
+                            } else {
+                                state.activate();
+                            }
+                        }
                         _ => {}
                     }
                 }
+                Event::Mouse(m) => handle_mouse(&mut state, m),
                 Event::Resize(_, _) => {}
                 _ => {}
             }
@@ -230,7 +321,89 @@ pub fn run(ctx: AppContext) -> Result<()> {
     };
 
     disable_raw_mode()?;
-    execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+    execute!(
+        terminal.backend_mut(),
+        LeaveAlternateScreen,
+        DisableMouseCapture
+    )?;
     terminal.show_cursor()?;
     res
+}
+
+fn run_selected_guide<B: Backend + std::io::Write>(
+    terminal: &mut Terminal<B>,
+    state: &mut TuiState,
+) -> Result<()> {
+    let Some(guide) = state.guides.get(state.guides_idx).cloned() else {
+        return Ok(());
+    };
+    disable_raw_mode()?;
+    execute!(
+        terminal.backend_mut(),
+        LeaveAlternateScreen,
+        DisableMouseCapture
+    )?;
+    terminal.show_cursor()?;
+    let res = crate::guides::runner::run_cli(&guide, false);
+    enable_raw_mode()?;
+    execute!(
+        terminal.backend_mut(),
+        EnterAlternateScreen,
+        EnableMouseCapture
+    )?;
+    terminal.clear()?;
+    state.guide_status = Some(match res {
+        Ok(()) => "✓ готово".to_string(),
+        Err(e) => format!("✖ {e}"),
+    });
+    Ok(())
+}
+
+fn handle_mouse(state: &mut TuiState, m: event::MouseEvent) {
+    match m.kind {
+        MouseEventKind::ScrollDown => state.move_down(),
+        MouseEventKind::ScrollUp => state.move_up(),
+        MouseEventKind::Down(MouseButton::Left) => {
+            let row = m.row;
+            let col = m.column;
+            match state.screen {
+                Screen::Home => {
+                    if let Some(rect) = state.home_rect {
+                        if rect.contains(Position::new(col, row)) {
+                            let start = rect.y as usize + 1 + state.home_top_pad;
+                            if (row as usize) >= start {
+                                let idx = (row as usize - start) / 3;
+                                if idx < 6 {
+                                    state.menu_idx = idx;
+                                    state.activate();
+                                }
+                            }
+                        }
+                    }
+                }
+                Screen::Catalog => {
+                    if let Some(rect) = state.catalog_rect {
+                        if rect.contains(Position::new(col, row)) {
+                            let idx = row.saturating_sub(rect.y + 1) as usize;
+                            state.catalog_idx = idx;
+                            state.activate();
+                        }
+                    }
+                }
+                Screen::Guides => {
+                    if state.guides_view == GuidesView::List {
+                        if let Some(rect) = state.guides_rect {
+                            if rect.contains(Position::new(col, row)) {
+                                let idx = row.saturating_sub(rect.y + 1) as usize;
+                                state.guides_idx = idx;
+                                state.activate();
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        _ => {}
+    }
 }

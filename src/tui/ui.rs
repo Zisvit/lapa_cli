@@ -188,23 +188,43 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
     )));
     mascot_lines.push(Line::from(""));
     mascot_lines.extend(wrap_indented(&explanation, 52, "  "));
-    let mascot = Paragraph::new(mascot_lines)
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .border_style(Style::default().fg(accent2_pulse(state.tick)))
-                .title(Span::styled(
-                    pick(ctx.lang, " Лапа ✦ ", " Lapa ✦ "),
-                    Style::default().fg(accent2_pulse(state.tick)).bold(),
-                ))
-                .title_bottom(Span::styled(
-                    pick(ctx.lang, " neko-helper mode ", " neko-helper mode "),
-                    Style::default().fg(dim()),
-                )),
-        )
-        .wrap(Wrap { trim: false });
-    f.render_widget(mascot, main[1]);
+    let mascot_block = Block::default()
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(Style::default().fg(accent2_pulse(state.tick)))
+        .title(Span::styled(
+            pick(ctx.lang, " Лапа ✦ ", " Lapa ✦ "),
+            Style::default().fg(accent2_pulse(state.tick)).bold(),
+        ))
+        .title_bottom(Span::styled(
+            pick(ctx.lang, " neko-helper mode ", " neko-helper mode "),
+            Style::default().fg(dim()),
+        ));
+    let mascot_inner = mascot_block.inner(main[1]);
+    f.render_widget(mascot_block, main[1]);
+    if let Some(proto) = &mut state.image {
+        let rows = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Min(6), Constraint::Length(8)])
+            .split(mascot_inner);
+        f.render_stateful_widget(
+            ratatui_image::StatefulImage::default().resize(ratatui_image::Resize::Fit(None)),
+            rows[0],
+            proto,
+        );
+        let mut tail: Vec<Line> = vec![Line::from(Span::styled(
+            format!("  \"{voice_line}\""),
+            Style::default().fg(accent_pulse(state.tick)).italic(),
+        ))];
+        tail.push(Line::from(""));
+        tail.extend(wrap_indented(&explanation, 52, "  "));
+        f.render_widget(Paragraph::new(tail), rows[1]);
+    } else {
+        f.render_widget(
+            Paragraph::new(mascot_lines).wrap(Wrap { trim: false }),
+            mascot_inner,
+        );
+    }
 
     let content_area = main[0];
     match state.screen {

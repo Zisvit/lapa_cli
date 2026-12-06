@@ -35,11 +35,16 @@ pub fn is_executable(path: &Path) -> bool {
 
 #[allow(dead_code)]
 pub fn scan_path() -> Result<Vec<ScannedTool>> {
+    let path_var = std::env::var_os("PATH").unwrap_or_default();
+    let dirs = std::env::split_paths(&path_var).collect::<Vec<_>>();
+    scan_dirs(&dirs)
+}
+
+fn scan_dirs(dirs: &[std::path::PathBuf]) -> Result<Vec<ScannedTool>> {
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
-    let path_var = std::env::var_os("PATH").unwrap_or_default();
-    for dir in std::env::split_paths(&path_var) {
-        let entries = match std::fs::read_dir(&dir) {
+    for dir in dirs {
+        let entries = match std::fs::read_dir(dir) {
             Ok(e) => e,
             Err(_) => continue,
         };
@@ -48,10 +53,8 @@ pub fn scan_path() -> Result<Vec<ScannedTool>> {
             if !is_executable(&p) {
                 continue;
             }
-            let name = match p.file_stem().and_then(|s| s.to_str()) {
-                Some(n) => n.to_string(),
-                None => continue,
-            };
+            let name = tool_name(&p);
+            let Some(name) = name else { continue };
             if !seen.insert(name.clone()) {
                 continue;
             }
@@ -64,6 +67,21 @@ pub fn scan_path() -> Result<Vec<ScannedTool>> {
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(out)
+}
+
+fn tool_name(path: &Path) -> Option<String> {
+    #[cfg(unix)]
+    {
+        path.file_name()
+            .and_then(|s| s.to_str())
+            .map(|s| s.to_string())
+    }
+    #[cfg(windows)]
+    {
+        path.file_stem()
+            .and_then(|s| s.to_str())
+            .map(|s| s.to_string())
+    }
 }
 
 #[allow(dead_code)]
@@ -87,12 +105,28 @@ pub fn describe_with_whatis(name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
+
     #[test]
     fn scan_empty_dir() {
         let dir = tempfile::tempdir().unwrap();
-        std::env::set_var("LAPA_TEST_PATH", dir.path());
-        // scan_path uses real PATH; just assert it returns Ok
-        let res = scan_path();
-        assert!(res.is_ok());
+        let res = scan_dirs(&[dir.path().to_path_buf()]).unwrap();
+        assert!(res.is_empty());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn scan_keeps_versioned_names() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("python3.12");
+        fs::write(&bin, "#!/bin/sh\n").unwrap();
+        let mut perms = fs::metadata(&bin).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&bin, perms).unwrap();
+
+        let res = scan_dirs(&[dir.path().to_path_buf()]).unwrap();
+        assert_eq!(res.len(), 1);
+        assert_eq!(res[0].name, "python3.12");
     }
 }

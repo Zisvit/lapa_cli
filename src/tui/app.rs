@@ -56,7 +56,7 @@ pub struct TuiState {
     pub home_top_pad: usize,
     pub guides_rect: Option<Rect>,
     pub catalog_rect: Option<Rect>,
-    pub image: Option<ratatui_image::protocol::StatefulProtocol>,
+    pub images: Vec<(Screen, ratatui_image::protocol::StatefulProtocol)>,
 }
 
 impl TuiState {
@@ -80,7 +80,7 @@ impl TuiState {
             home_top_pad: 0,
             guides_rect: None,
             catalog_rect: None,
-            image: None,
+            images: Vec::new(),
         }
     }
 
@@ -222,11 +222,32 @@ fn edit_overlay_file() -> Result<()> {
 }
 
 pub fn run(ctx: AppContext) -> Result<()> {
-    let mut image_state = None;
+    let mut image_states = Vec::new();
     if let Ok(picker) = ratatui_image::picker::Picker::from_query_stdio() {
         if picker.protocol_type() != ratatui_image::picker::ProtocolType::Halfblocks {
-            if let Ok(img) = image::load_from_memory(include_bytes!("../../assets/mimi.jpg")) {
-                image_state = Some(picker.new_resize_protocol(img));
+            const IMAGES: &[(Screen, &[u8])] = &[
+                (Screen::Home, include_bytes!("../../assets/mimi_home.png")),
+                (
+                    Screen::Catalog,
+                    include_bytes!("../../assets/mimi_catalog.png"),
+                ),
+                (
+                    Screen::Guides,
+                    include_bytes!("../../assets/mimi_guides.png"),
+                ),
+                (
+                    Screen::Doctor,
+                    include_bytes!("../../assets/mimi_doctor.png"),
+                ),
+                (
+                    Screen::Settings,
+                    include_bytes!("../../assets/mimi_settings.png"),
+                ),
+            ];
+            for (screen, bytes) in IMAGES {
+                if let Ok(img) = image::load_from_memory(bytes) {
+                    image_states.push((*screen, picker.new_resize_protocol(img)));
+                }
             }
         }
     }
@@ -236,7 +257,7 @@ pub fn run(ctx: AppContext) -> Result<()> {
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
     let mut state = TuiState::new();
-    state.image = image_state;
+    state.images = image_states;
 
     let res = loop {
         terminal.draw(|f| super::ui::draw(f, &ctx, &mut state))?;

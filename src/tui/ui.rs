@@ -202,7 +202,12 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
         ));
     let mascot_inner = mascot_block.inner(main[1]);
     f.render_widget(mascot_block, main[1]);
-    if let Some(proto) = &mut state.image {
+    let proto = state
+        .images
+        .iter_mut()
+        .find(|(screen, _)| *screen == state.screen)
+        .map(|(_, proto)| proto);
+    if let Some(proto) = proto {
         let rows = Layout::default()
             .direction(Direction::Vertical)
             .constraints([Constraint::Min(6), Constraint::Length(8)])

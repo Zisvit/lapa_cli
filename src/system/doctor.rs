@@ -31,30 +31,65 @@ pub fn run_checks(info: &SystemInfo) -> Vec<CheckResult> {
     let mut checks = Vec::new();
     // disk
     if let Some(out) = cmd("df", &["-h", "/"]) {
-        let warn = out
-            .lines()
-            .nth(1)
-            .map(|l| l.contains(" 9") || l.contains("100%"))
-            .unwrap_or(false);
+        let line = out.lines().nth(1).unwrap_or(out.trim());
+        let pct = line
+            .split_whitespace()
+            .find(|p| p.ends_with('%'))
+            .and_then(|p| p.trim_end_matches('%').parse::<u32>().ok());
+        let warn = pct.map(|p| p >= 90).unwrap_or(false);
         checks.push(CheckResult {
             name: "disk".into(),
             status: if warn { Status::Warn } else { Status::Ok },
-            detail: out.lines().nth(1).unwrap_or(&out).to_string(),
+            detail: line.to_string(),
+        });
+    } else {
+        checks.push(CheckResult {
+            name: "disk".into(),
+            status: Status::Warn,
+            detail: "df unavailable".into(),
         });
     }
     // failed services (linux/systemd)
     if info.os == OsKind::Linux && which::which("systemctl").is_ok() {
-        let out = cmd("systemctl", &["--failed", "--no-legend"]).unwrap_or_default();
-        let failed = out.lines().filter(|l| !l.trim().is_empty()).count();
-        checks.push(CheckResult {
-            name: "systemd-failed".into(),
-            status: if failed == 0 {
-                Status::Ok
-            } else {
-                Status::Warn
-            },
-            detail: format!("{failed} failed units"),
-        });
+        match Command::new("systemctl")
+            .args(["--failed", "--no-legend"])
+            .output()
+        {
+            Ok(out) => {
+                let s = String::from_utf8_lossy(&out.stdout).to_string();
+                let failed = s.lines().filter(|l| !l.trim().is_empty()).count();
+                if !out.status.success() {
+                    let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                    checks.push(CheckResult {
+                        name: "systemd-failed".into(),
+                        status: Status::Warn,
+                        detail: format!(
+                            "systemctl error: {}",
+                            if err.is_empty() {
+                                "non-zero exit".to_string()
+                            } else {
+                                err
+                            }
+                        ),
+                    });
+                } else {
+                    checks.push(CheckResult {
+                        name: "systemd-failed".into(),
+                        status: if failed == 0 {
+                            Status::Ok
+                        } else {
+                            Status::Warn
+                        },
+                        detail: format!("{failed} failed units"),
+                    });
+                }
+            }
+            Err(e) => checks.push(CheckResult {
+                name: "systemd-failed".into(),
+                status: Status::Warn,
+                detail: format!("systemctl error: {e}"),
+            }),
+        }
     }
     // package manager presence
     let pm = info
@@ -73,6 +108,8 @@ pub fn run_checks(info: &SystemInfo) -> Vec<CheckResult> {
     // network (basic)
     let ping = if cfg!(windows) {
         cmd("ping", &["-n", "1", "1.1.1.1"])
+    } else if info.os == OsKind::Macos {
+        cmd("ping", &["-c", "1", "-W", "2000", "1.1.1.1"])
     } else {
         cmd("ping", &["-c", "1", "-W", "2", "1.1.1.1"])
     };

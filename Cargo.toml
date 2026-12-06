@@ -1,0 +1,20 @@
+[package]
+name = "lapa"
+version = "0.1.0"
+edition = "2021"
+description = "Lapa - cross-platform terminal helper (TUI + CLI)"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+crossterm = "0.28"
+dirs = "5"
+ratatui = "0.29"
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+walkdir = "2"
+which = "7"
+
+[dev-dependencies]
+tempfile = "3"

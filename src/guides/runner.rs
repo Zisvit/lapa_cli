@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{bail, Result};
 
 use crate::system::actions::{self, CommandSpec};
 
@@ -51,6 +51,9 @@ pub fn run_cli(guide: &Guide, dry_run: bool) -> Result<()> {
                     eprintln!("{}", r.stderr);
                 }
                 println!("[exit {}]", r.status);
+                if r.status != 0 {
+                    bail!("command failed with exit {}", r.status);
+                }
             }
         }
     }

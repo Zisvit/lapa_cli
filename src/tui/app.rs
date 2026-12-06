@@ -13,6 +13,7 @@ use crossterm::terminal::{
 };
 use ratatui::prelude::*;
 use std::io;
+use std::io::Write;
 use std::process::Command;
 use std::time::Duration;
 
@@ -223,12 +224,14 @@ fn edit_overlay_file() -> Result<()> {
 
 pub fn run(ctx: AppContext) -> Result<()> {
     let mut image_states = Vec::new();
+    let mut kitty_images = false;
     let image_enabled = std::env::var("LAPA_IMAGE")
         .map(|v| v != "0")
         .unwrap_or(true);
     if image_enabled {
         if let Ok(picker) = ratatui_image::picker::Picker::from_query_stdio() {
             if picker.protocol_type() != ratatui_image::picker::ProtocolType::Halfblocks {
+                kitty_images = picker.protocol_type() == ratatui_image::picker::ProtocolType::Kitty;
                 const IMAGES: &[(Screen, &[u8])] = &[
                     (Screen::Home, include_bytes!("../../assets/mimi_home.png")),
                     (
@@ -263,8 +266,21 @@ pub fn run(ctx: AppContext) -> Result<()> {
     let mut terminal = Terminal::new(backend)?;
     let mut state = TuiState::new();
     state.images = image_states;
+    let mut last_screen = state.screen;
 
     let res = loop {
+        if state.screen != last_screen {
+            last_screen = state.screen;
+            // Terminal graphics placements survive a buffer redraw, so the
+            // previous screen's picture would stay under the new one. Delete
+            // kitty placements explicitly and repaint the whole screen.
+            if !state.images.is_empty() {
+                if kitty_images {
+                    terminal.backend_mut().write_all(b"\x1b_Ga=d,d=A\x1b\\")?;
+                }
+                terminal.clear()?;
+            }
+        }
         terminal.draw(|f| super::ui::draw(f, &ctx, &mut state))?;
         if event::poll(Duration::from_millis(80))? {
             match event::read()? {

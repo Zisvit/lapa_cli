@@ -4,6 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Config {
     pub lang: String,
     pub show_mascot: bool,
@@ -56,6 +57,14 @@ mod tests {
     fn default_is_ru() {
         let c = Config::default();
         assert_eq!(c.lang, "ru");
+        assert!(c.show_mascot);
+        assert!(c.confirm_danger);
+    }
+
+    #[test]
+    fn partial_config_uses_defaults() {
+        let c: Config = toml::from_str("lang = \"en\"").unwrap();
+        assert_eq!(c.lang, "en");
         assert!(c.show_mascot);
         assert!(c.confirm_danger);
     }

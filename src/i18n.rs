@@ -40,4 +40,11 @@ mod tests {
         assert_eq!(pick(Lang::En, "привет", "hi"), "hi");
         assert_eq!(Lang::from_code("en"), Lang::En);
     }
+
+    #[test]
+    fn from_code_parses_variants() {
+        assert_eq!(Lang::from_code("EN"), Lang::En);
+        assert_eq!(Lang::from_code("english"), Lang::En);
+        assert_eq!(Lang::from_code("unknown"), Lang::Ru);
+    }
 }

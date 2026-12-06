@@ -123,9 +123,13 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
             );
         }
         Screen::Settings => {
+            let overlay = crate::catalog::overlay::Overlay::path();
             let text = format!(
-                "lang: {}\nshow_mascot: {}\nconfirm_danger: {}",
-                ctx.config.lang, ctx.config.show_mascot, ctx.config.confirm_danger
+                "lang: {}\nshow_mascot: {}\nconfirm_danger: {}\noverlay: {}\n\nEdit: lapa catalog-edit <name|category-id>",
+                ctx.config.lang,
+                ctx.config.show_mascot,
+                ctx.config.confirm_danger,
+                overlay.display()
             );
             f.render_widget(
                 Paragraph::new(text).block(Block::default().borders(Borders::ALL).title(pick(
@@ -137,12 +141,17 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
             );
         }
     }
-    f.render_widget(
-        Paragraph::new(pick(
+    let help = match state.screen {
+        Screen::Catalog | Screen::Settings => pick(
+            ctx.lang,
+            "↑↓/jk навигация · Enter выбрать · e редактировать overlay · q назад/выход",
+            "↑↓/jk navigate · Enter select · e edit overlay · q back/quit",
+        ),
+        _ => pick(
             ctx.lang,
             "↑↓/jk навигация · Enter выбрать · q назад/выход",
             "↑↓/jk navigate · Enter select · q back/quit",
-        )),
-        chunks[2],
-    );
+        ),
+    };
+    f.render_widget(Paragraph::new(help), chunks[2]);
 }

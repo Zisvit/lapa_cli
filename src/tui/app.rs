@@ -9,6 +9,7 @@ use crossterm::terminal::{
 };
 use ratatui::prelude::*;
 use std::io;
+use std::process::Command;
 use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -63,6 +64,25 @@ impl TuiState {
     }
 }
 
+fn edit_overlay_file() -> Result<()> {
+    let path = Overlay::path();
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    if !path.exists() {
+        std::fs::write(
+            &path,
+            "# Lapa overlay\n# Add/override [[categories]] and [[utilities]] entries here.\n\n",
+        )?;
+    }
+    let editor = std::env::var("EDITOR").unwrap_or_else(|_| "nano".into());
+    let status = Command::new(&editor).arg(&path).status()?;
+    if !status.success() {
+        // Keep TUI alive; user can see editor error in terminal.
+    }
+    Ok(())
+}
+
 pub fn run(ctx: AppContext) -> Result<()> {
     enable_raw_mode()?;
     let mut stdout = io::stdout();
@@ -88,6 +108,19 @@ pub fn run(ctx: AppContext) -> Result<()> {
                     }
                     KeyCode::Up | KeyCode::Char('k') => {
                         state.menu_idx = state.menu_idx.saturating_sub(1);
+                    }
+                    KeyCode::Char('e') => {
+                        if matches!(state.screen, Screen::Catalog | Screen::Settings) {
+                            disable_raw_mode()?;
+                            execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+                            terminal.show_cursor()?;
+                            let _ = edit_overlay_file();
+                            enable_raw_mode()?;
+                            execute!(terminal.backend_mut(), EnterAlternateScreen)?;
+                            terminal.clear()?;
+                            state.catalog = None;
+                            state.enter(Screen::Catalog);
+                        }
                     }
                     KeyCode::Enter => match state.screen {
                         Screen::Home => match state.menu_idx % 6 {

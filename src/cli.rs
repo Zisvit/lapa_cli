@@ -35,6 +35,8 @@ pub enum Commands {
         #[arg(long)]
         installed: bool,
     },
+    /// Edit a utility/category in $EDITOR (overlay)
+    CatalogEdit { name: String },
     /// Scan PATH for installed utilities
     Scan,
     /// Run a guide
@@ -159,6 +161,39 @@ pub fn run() -> Result<()> {
             };
             index.save()?;
             println!("scanned {} tools", tools.len());
+            Ok(())
+        }
+        Commands::CatalogEdit { name } => {
+            let mut overlay = Overlay::load()?;
+            let mut cat = embedded::load_embedded()?;
+            overlay.apply_to(&mut cat);
+            let editor = std::env::var("EDITOR").unwrap_or_else(|_| "nano".into());
+            let tmp = std::env::temp_dir().join(format!("lapa-{name}.toml"));
+            let initial = if let Some(u) = cat.find_utility(&name) {
+                toml::to_string_pretty(u)?
+            } else if let Some(c) = cat.categories.iter().find(|c| c.id == name) {
+                toml::to_string_pretty(c)?
+            } else {
+                format!(
+                    "name = \"{}\"\ncategory = \"misc\"\nsummary_ru = \"\"\nsummary_en = \"\"\nusage = []\nos = []\nsee_also = []\ndanger = \"safe\"\n",
+                    name
+                )
+            };
+            std::fs::write(&tmp, initial)?;
+            let status = std::process::Command::new(&editor).arg(&tmp).status()?;
+            if !status.success() {
+                bail!("editor exited with error");
+            }
+            let edited = std::fs::read_to_string(&tmp)?;
+            if edited.contains("id =") && !edited.contains("category =") {
+                let c: crate::catalog::model::Category = toml::from_str(&edited)?;
+                overlay.upsert_category(c);
+            } else {
+                let u: crate::catalog::model::Utility = toml::from_str(&edited)?;
+                overlay.upsert_utility(u);
+            }
+            overlay.save()?;
+            println!("saved overlay: {}", Overlay::path().display());
             Ok(())
         }
         Commands::Guide { name } => {

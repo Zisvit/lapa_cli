@@ -1,7 +1,13 @@
 use super::app::{CatalogView, GuidesView, Screen, TuiState};
 use crate::app::AppContext;
 use crate::i18n::pick;
-use crate::lapa::{mascot::Mood, voice};
+use crate::i18n::Lang;
+use crate::lapa::{
+    hints::{self, Topic},
+    mascot::Mood,
+    voice,
+};
+use crate::system::doctor::Status;
 use ratatui::prelude::*;
 use ratatui::widgets::*;
 
@@ -44,9 +50,30 @@ fn spinner(tick: usize) -> &'static str {
     S[tick % S.len()]
 }
 
-fn sparkle(tick: usize, i: usize) -> &'static str {
-    const S: [&str; 6] = [" ", "·", "✦", "✧", "·", " "];
-    S[(tick / 3 + i * 2) % S.len()]
+fn wrap_indented(text: &str, width: usize, indent: &str) -> Vec<Line<'static>> {
+    let style = Style::default().fg(Color::Rgb(200, 205, 215));
+    let mut lines = Vec::new();
+    let mut cur = String::new();
+    for word in text.split_whitespace() {
+        let extra = if cur.is_empty() { 0 } else { 1 };
+        if !cur.is_empty() && cur.chars().count() + word.chars().count() + extra > width {
+            lines.push(Line::from(Span::styled(format!("{indent}{cur}"), style)));
+            cur = String::new();
+        }
+        if !cur.is_empty() {
+            cur.push(' ');
+        }
+        cur.push_str(word);
+    }
+    if !cur.is_empty() {
+        lines.push(Line::from(Span::styled(format!("{indent}{cur}"), style)));
+    }
+    lines
+}
+
+fn tinted(rgb: (u8, u8, u8), scale: f32) -> Color {
+    let f = |v: u8| (v as f32 * scale).min(255.0) as u8;
+    Color::Rgb(f(rgb.0), f(rgb.1), f(rgb.2))
 }
 
 pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
@@ -105,86 +132,54 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
 
     let main = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Min(44), Constraint::Length(38)])
+        .constraints([Constraint::Min(44), Constraint::Length(50)])
         .split(outer[1]);
 
-    let mood = match state.screen {
-        Screen::Home => {
-            const HOME_MOODS: [Mood; 4] = [Mood::Wave, Mood::Think, Mood::Ok, Mood::Sleep];
-            HOME_MOODS[(state.tick / 120) % HOME_MOODS.len()]
-        }
-        Screen::Catalog => Mood::Think,
-        Screen::Doctor => Mood::Ok,
-        Screen::Guides => Mood::Think,
-        Screen::Settings => Mood::Ok,
-    };
+    let mood = mood_for(state);
     let voice_line = voice::line(ctx.lang, mood);
+    let explanation = hints::explain(ctx.lang, &mascot_topic(state, ctx));
     let mut art = crate::lapa::mascot::rows();
-    crate::lapa::mascot::overlay(&mut art, mood, state.tick / 4);
+    crate::lapa::mascot::overlay(&mut art, mood, state.tick / 3);
     let mut mascot_lines: Vec<Line> = Vec::new();
     for _ in 0..crate::lapa::mascot::bob(state.tick) {
         mascot_lines.push(Line::from(""));
     }
-    let spark_top = format!(
-        " {}    {}    {}    {}",
-        sparkle(state.tick, 0),
-        sparkle(state.tick, 1),
-        sparkle(state.tick, 2),
-        sparkle(state.tick, 3)
-    );
-    mascot_lines.push(Line::from(Span::styled(
-        spark_top,
-        Style::default().fg(accent_pulse(state.tick)),
-    )));
-    for row in art.iter() {
+    let wave_pos = ((state.tick / 2) % (art.len() + 8)) as f32 - 4.0;
+    for (ri, row) in art.iter().enumerate() {
+        let dist = (ri as f32 - wave_pos).abs();
+        let glow = (1.0 - dist / 5.0).max(0.0);
+        let scale = 0.70 + 0.30 * glow;
         let mut spans: Vec<Span> = Vec::new();
         let mut buf = String::new();
         let mut cur: Option<(u8, u8, u8)> = None;
         for cell in row {
-            if Some(cell.fg) != cur && !buf.is_empty() {
-                let (r, g, b) = cur.unwrap_or((255, 255, 255));
-                spans.push(Span::styled(
-                    std::mem::take(&mut buf),
-                    Style::default().fg(Color::Rgb(r, g, b)),
-                ));
+            if Some(cell.fg) != cur {
+                if !buf.is_empty() {
+                    let (r, g, b) = cur.unwrap_or((255, 255, 255));
+                    spans.push(Span::styled(
+                        std::mem::take(&mut buf),
+                        Style::default().fg(tinted((r, g, b), scale)),
+                    ));
+                }
+                cur = Some(cell.fg);
             }
-            cur = Some(cell.fg);
             buf.push(cell.ch);
         }
         if !buf.is_empty() {
             let (r, g, b) = cur.unwrap_or((255, 255, 255));
-            spans.push(Span::styled(buf, Style::default().fg(Color::Rgb(r, g, b))));
+            spans.push(Span::styled(
+                buf,
+                Style::default().fg(tinted((r, g, b), scale)),
+            ));
         }
         mascot_lines.push(Line::from(spans));
     }
     mascot_lines.push(Line::from(Span::styled(
-        format!(
-            "  {}    {}    {}    {}",
-            sparkle(state.tick, 4),
-            sparkle(state.tick, 5),
-            sparkle(state.tick, 6),
-            sparkle(state.tick, 7)
-        ),
-        Style::default().fg(accent_pulse(state.tick)),
-    )));
-    mascot_lines.push(Line::from(""));
-    let shown = {
-        let full = voice_line.chars().count();
-        let visible = ((state.tick / 2) % (full + 18)).min(full);
-        voice_line.chars().take(visible).collect::<String>()
-    };
-    mascot_lines.push(Line::from(Span::styled(
-        format!(
-            "  \"{}{}\"",
-            shown,
-            if shown.chars().count() < voice_line.chars().count() {
-                "▌"
-            } else {
-                ""
-            }
-        ),
+        format!("  \"{voice_line}\""),
         Style::default().fg(accent_pulse(state.tick)).italic(),
     )));
+    mascot_lines.push(Line::from(""));
+    mascot_lines.extend(wrap_indented(&explanation, 46, "  "));
     let mascot = Paragraph::new(mascot_lines)
         .block(
             Block::default()
@@ -790,4 +785,129 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
         ),
         outer[2],
     );
+}
+
+fn mood_for(state: &TuiState) -> Mood {
+    match state.screen {
+        Screen::Home => {
+            const HOME_MOODS: [Mood; 4] = [Mood::Wave, Mood::Think, Mood::Ok, Mood::Sleep];
+            HOME_MOODS[(state.tick / 120) % HOME_MOODS.len()]
+        }
+        Screen::Doctor => {
+            let checks = state.doctor_checks.as_deref().unwrap_or(&[]);
+            if checks.iter().any(|c| matches!(c.status, Status::Fail)) {
+                Mood::Grr
+            } else if checks.iter().any(|c| matches!(c.status, Status::Warn)) {
+                Mood::Warn
+            } else {
+                Mood::Ok
+            }
+        }
+        Screen::Catalog => {
+            if state.catalog_view == CatalogView::Utilities {
+                if let (Some(cat), Some(sel)) = (&state.catalog, &state.selected_category) {
+                    let utils = cat.by_category(sel);
+                    if !utils.is_empty() {
+                        let u = utils[state.catalog_idx.min(utils.len() - 1)];
+                        return match u.danger {
+                            crate::catalog::model::Danger::Danger => Mood::Grr,
+                            crate::catalog::model::Danger::Caution => Mood::Warn,
+                            crate::catalog::model::Danger::Safe => Mood::Think,
+                        };
+                    }
+                }
+            }
+            Mood::Think
+        }
+        Screen::Guides => match state.guide_status.as_deref() {
+            Some(s) if s.starts_with('✖') => Mood::Grr,
+            Some(s) if s.starts_with('✓') => Mood::Ok,
+            _ => Mood::Think,
+        },
+        Screen::Settings => Mood::Ok,
+    }
+}
+
+fn mascot_topic<'a>(state: &'a TuiState, ctx: &AppContext) -> Topic<'a> {
+    let ru = ctx.lang == Lang::Ru;
+    match state.screen {
+        Screen::Home => Topic::Home(state.menu_idx % 6),
+        Screen::Catalog => {
+            let Some(cat) = &state.catalog else {
+                return Topic::Home(1);
+            };
+            match state.catalog_view {
+                CatalogView::Categories => {
+                    let cats = &cat.categories;
+                    if cats.is_empty() {
+                        return Topic::Home(1);
+                    }
+                    let c = &cats[state.catalog_idx.min(cats.len() - 1)];
+                    Topic::Category {
+                        name: if ru { &c.name_ru } else { &c.name_en },
+                        desc: if ru {
+                            &c.description_ru
+                        } else {
+                            &c.description_en
+                        },
+                        count: cat.by_category(&c.id).len(),
+                    }
+                }
+                CatalogView::Utilities => {
+                    let sel = state.selected_category.as_deref().unwrap_or("");
+                    let utils = cat.by_category(sel);
+                    if utils.is_empty() {
+                        return Topic::Home(1);
+                    }
+                    let u = utils[state.catalog_idx.min(utils.len() - 1)];
+                    Topic::Utility {
+                        name: &u.name,
+                        summary: if ru { &u.summary_ru } else { &u.summary_en },
+                        danger: hints::danger_label(ctx.lang, u.danger.clone()),
+                        installed: which::which(&u.name).is_ok(),
+                    }
+                }
+            }
+        }
+        Screen::Guides => {
+            if state.guides.is_empty() {
+                return Topic::Home(2);
+            }
+            let g = &state.guides[state.guides_idx.min(state.guides.len() - 1)];
+            Topic::Guide {
+                title: if ru { &g.title_ru } else { &g.title_en },
+                steps: g.steps.len(),
+                detail: state.guides_view == GuidesView::Detail,
+            }
+        }
+        Screen::Doctor => {
+            let checks = state.doctor_checks.as_deref().unwrap_or(&[]);
+            let (mut ok, mut warn, mut fail) = (0, 0, 0);
+            let mut first_issue: Option<(&str, &str)> = None;
+            for c in checks {
+                match c.status {
+                    Status::Ok => ok += 1,
+                    Status::Warn => {
+                        warn += 1;
+                        if first_issue.is_none() {
+                            first_issue = Some((c.name.as_str(), c.detail.as_str()));
+                        }
+                    }
+                    Status::Fail => {
+                        fail += 1;
+                        if first_issue.is_none() {
+                            first_issue = Some((c.name.as_str(), c.detail.as_str()));
+                        }
+                    }
+                }
+            }
+            Topic::Doctor {
+                ok,
+                warn,
+                fail,
+                first_issue,
+            }
+        }
+        Screen::Settings => Topic::Settings,
+    }
 }

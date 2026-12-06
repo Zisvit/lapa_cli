@@ -11,67 +11,71 @@ pub enum Mood {
 
 // Mascot art derived from "Wikikemono" by SODABYTES (CC0).
 // Source: https://commons.wikimedia.org/wiki/File:Wikikemono.png
-// Converted to coloured braille/block terminal art (2x4 sub-pixels per cell).
-#[allow(clippy::type_complexity)]
+// Rendered with chafa using a mixed symbol set (braille, blocks, quadrants,
+// box drawing, geometric shapes, technical symbols, ASCII) and quantized
+// colours. Each cell is encoded as "{symbol}{palette-index}".
 pub const PALETTE: &[(u8, u8, u8)] = &[
     (254, 254, 254),
-    (255, 255, 255),
-    (190, 94, 127),
-    (191, 95, 127),
-    (253, 252, 253),
-    (255, 223, 191),
-    (254, 253, 254),
-    (190, 95, 127),
-    (254, 223, 191),
-    (192, 96, 127),
-    (187, 93, 127),
-    (193, 96, 127),
-    (186, 92, 128),
-    (192, 95, 127),
-    (253, 223, 191),
-    (253, 251, 253),
-    (253, 253, 253),
-    (254, 222, 191),
-    (254, 224, 191),
-    (254, 225, 191),
-    (176, 87, 125),
-    (190, 94, 128),
-    (193, 95, 126),
-    (188, 93, 127),
-    (189, 94, 127),
-    (183, 91, 127),
+    (254, 222, 190),
     (190, 94, 126),
-    (241, 235, 241),
-    (245, 241, 245),
-    (253, 195, 193),
-    (254, 191, 191),
-    (251, 247, 251),
+    (126, 63, 126),
+    (94, 30, 94),
+    (172, 85, 124),
+    (83, 41, 83),
+    (154, 77, 126),
+    (246, 214, 186),
+    (143, 70, 126),
+    (154, 76, 126),
+    (179, 88, 126),
+    (235, 173, 180),
+    (109, 54, 109),
+    (160, 79, 126),
+    (132, 65, 126),
+    (232, 225, 232),
+    (254, 190, 190),
+    (141, 90, 141),
+    (245, 242, 245),
+    (92, 45, 92),
+    (160, 79, 114),
+    (125, 62, 104),
+    (128, 63, 116),
+    (104, 51, 99),
+    (99, 49, 92),
+    (134, 66, 107),
+    (143, 71, 110),
+    (94, 47, 93),
+    (178, 140, 145),
+    (172, 98, 134),
+    (181, 90, 124),
+    (176, 87, 123),
+    (145, 72, 126),
+    (133, 67, 126),
+    (169, 84, 123),
 ];
 
 pub const ART: &[&str] = &[
-    "                                ⢠k⣾k⠿k⢦k⡀k                          ",
-    "                                ⢸k⡇k  ⢨k⠇k                          ",
-    "              ⢠k⣤t⣤p⣤k⣴a⣶l⣶9⣶p⣾p⣷a⣷k⣤p⣶k⣤u⣤h⣤h⣤t⣤t⣤u⡄l              ",
-    "              ⢇k⢹9⡾m⢋b⣵n⡯2⢍k▒2▒a⣥k⡺7▒o⣍m⢨u⡹t⢛h⣩t⠷u⠋u⣁k⣀k⡴k⠃k        ",
-    "          ⡀k⢇k⣸k⠟k⣰o▒3⡿3⢡9⡆j⢀t⢄b⡴e⢇j⣎7⢿p⣳3⠈9⠛u⠁u⣴b⣏c⣏k⣁k⡀k          ",
-    "          ⠘k⢶c⡾3⠆7▒c▒7⡯c⣸b⣶e⢏t⣼j⣇e⠘v⣧u⡦u⢻d▒a⢧p⢹b▒2▒2▒q⢿d⣷c⣦k⡀k      ",
-    "      ⢠t⣄r⡴u⣦t⣀u⠾d⣜p▒c⡌c⠻t⢬s⣏s⣉r⡥t⠿v⢟e⣁e⣸p▒n⡟k⣸3▒2▒3▒3⣦b⡿k⢿d⣧k⡄k    ",
-    "  ⢀k⢀u⣙r⠻4⣧4⡖u⣽r⠇r⣃u⣀b⣠9⡔b⢖t⣪b⣭t⣴j⢆t⡚t⠋t⠿q⣣p⣀u⡱c⢼7▒2▒3▒q⣷p⠈k⢻k⡇k    ",
-    "⢠r⣦u⣾4█0⡗4⣠u⣶t⣦u⢈s⡛e⠁j⣶t⢤u⠭t⢼t⠿e⢻h⣥u⠝u⣷j⣇e⢸u⠉r⡒t⣸q▒7▒7▒2▒p⡄k⠈k⠃k    ",
-    "⢸r⣶s⣷4⣭v⡁r⠶t⢋t⣥s⡾4⠇v⢈u⢻t⡌u⡘u⣣u⣴u█u⡇u⢸r⢟s⢍t⣬h⣝t⢧r⣀1⣀1⣀1⣀1⡀r⠷k⣦k⣀k⣀k⡤k",
-    "⠈k⠹r⢿v█0█f⡶v⠿v⠋f⠙k⣠r⡖r⣠r⣁s⡪u⠿u⣉t⠋u⡅b⢸r⠇r⣾u█u⡿t⢘r⡛v⢿s█4⡇r⣶t⣶u⣆u⢦u⣋k⠁k",
-    "    ⠈k⠉k⠉k⠁k⣠k⣴k⢸t⣷6⣼s█0█0█0⣷s⡆e⢸9▒9⠸r⡄r⢿t⢡r⣆r⢿v█g⣶r⡌r⠓t⠛u⠿u⠃t⠟r⠉u⠃k",
-    "        ⢠k⣾k░k░k⠈c⠛r⠿r⠿r⠛1⠛s⠉r⠁u⠈k⠻p⣷2⠙t⠂t⠸t⢿6⣦0⡍v⠉1⠁r⢿a▒l⣷c⣦k⣀k⡈k⠁k",
-    "      ⢠k⠰t⢤t⣤t⣀t⡹k⢮k⣉k⠍k░k░k░k░k⢸u⣦u⡸k⠿p⠿p⠿c⢾p⠉9⣵l⡏3⠿k⡇k⠉k⠉k⠉k⠁k    ",
-    "    ⢠k⣼e█e⣶j⣶j⣮e⣷e⣦u⡀k⢀k⣠t⣶t⣶e⣭e⣍e⣘t⡇l⢰k⡀k  ⠈k⣉k⣀s⣤r⣤r⣄r⣀r⣀k⡀k      ",
-    "    ⢸l█j█5█5█5█5█h⣷j⡄b⣼e⣾8█8█h█5█h█i⣧t⣀k⣆9⢠t⣶r█6█0█0█0█0█0█6⣷r⣄t⡀k  ",
-    "    ⠈k⠻u⢿e█j█i█i⡿e⢛e⡧e⢻e█h█5█5█5█h⡟j⢻j⡇h⣷e⣾0█0█1█1█0█0█1█1█1█0█f⣆r⡀k",
-    "        ⢠u⣬e⣤j⣴e⣾e⠏e⣴e⣦e⠻e█e█j█8⡿e⣡e█8⣇j⢸s⠟g⡿4⡿s⠿r⠛v⠻r⢿r█0█1█1█1█4⡇9",
-    "    ⣀u⣴u⣾g█6⣷4⡿j⠋u⢸k⣇e⢻e⣷e⣤j⣭u⢰j⣾e⣀r⡀f⣀j⢸j⠘r⡟h⠁9      ⠈k⠻t⢻s█0█0█f⠇u",
-    "⢀k⣼t⣥v⡿s⣻f█0⡿v⠃t  ⠈k⠻u⡌t⢿e█8⣧8⢸f█g█0█0█6⡟u⡿j⠃c          ⠋k⠈t⠻r⠿r⠋t⠁k",
-    "⠸k⢻r█4⠰s⡿6⡿r⠃r⠁k      ⠉k⠊k⠙u⠛h⢸r⣹6█1█1█0⡇r⠁u                        ",
-    "  ⠈k⠉k⠉k⠉k                  ⢸k⢺s⣧r█1⡉s█g⡇v⡇k                        ",
-    "                            ⠈k⠘9⠻t⠿s⠿r⠟r⠃k                          ",
+    "                                                                    ",
+    "                                ▗5▔l▂m▖n                            ",
+    "                          ▁o▁6▁p▘q▍r  ┚s                            ",
+    "                  ▔t▆u▆v⠁w▁7▔x⠁3▂y⠈5▔z⠉6▆8▆8▆8▆c▆t╸6  ,d            ",
+    "                ▗6▘e⡠f⠊9⠀2_t⠁3ie▀7▖8▁7⠐8▃u⠔i▗u╺d▀e▅o╸n⠁6            ",
+    "              ▃a▘z▕f▏a⠀2▌b▎i▀u▗8▕t▆g▂c⡀x⠀2`c▘x⠀2⠈d▆w▀w▂p            ",
+    "          ▁i▁t▂j▗r.2.f⢀e▋z⠁i⠐t▃i⠈t▔c▂t⠁c⠀2\\f▎3⠀2⠀2⠐9┒e⠈y▝m          ",
+    "        ▊o⎽i▔t▼t▖t▖0╴g⠐7▁c▘ugu─y╸t▋c▂u▘c⢀a▝f⢀g▏e⠀2⠀2⠈y▗o,6▍d        ",
+    "    ⢀i▀c▘t⡀0⠑i▎t⎺3▋t▃t/x⎺u▘tgt,c⡀c←u▎u▆1▁t▁c▕9▎a⠀2⠀2⠀2▍3⠈y▌p        ",
+    "    ▌t╹i⠐g⎻c╺h_t╸t⠁t▘0▌u⠈9╍i⠪t▏c⠁c▍c▘t⢄i┛u━t▚j▃j▃j▃g▂g⠈6▀y▃x▃a▖6    ",
+    "      ▀t▂s▁c▁3▂j▀g⠁c▀u╺t▘t┵tLt_t▆u⡀2▏t⠊t⠀h▁x┺u4t▁t▕t`3▔t▊c┓g■m      ",
+    "              ▃6▆o▋d⠀0\"g⠀0⠀0⡀0▊c▍9▕e┗0⢄3ji▝t▖t⠀0▆j▔j▅5▀h▂c▃t▆i      ",
+    "            ▘3.4⠀4▝d▆d▅d▅o▆o▔c▆4⢀g.4⠈y▔g⎺c▃u▂7╸j▔c⡀2▂w▂b▂q╾n        ",
+    "        ⢀6▀6⎻y▔3▆8▀4,i▖3⠀4▁t▃c▃g▘o▝i▗d▅7▅z▀5▂b⡀2▗m▖r                ",
+    "        ▋t⠀1⠀1⠀1⠀1⠈8⠈d⢀i▅c⠃c⠁c⠀1⠈c▆1▍u▗i▁6▃c▆g▔i▔g▔t▆0▆g▀g▖s        ",
+    "        ▝t_u⠀1⠀1⠀1⠀1_i╿i⠀1⠀1⠀1⠀1⠀1⡀1⠈3▘d▘n⠀0⠀0⠀0⠀0⠀0⠀0⠀0⠀0▝i▖i      ",
+    "          ▔s━n⎻t⎻t⠊t▗i▀t\\i⡀1⠀1⠀1⡀1⠌i⠀1┃t▏1⡀0⡀1▁g▂j▂i⡀0⠀0⠀0⠀0▊g▎6    ",
+    "        ▂t▘c⠈j▔1⡀0▗t▋t⢠t.1▀t⎻3▍t▆1▁j▁j⢠u⡇j⡀1▘t    ⠈k▖t▖i⠀0⠀0▕n▎6    ",
+    "      ▘c⠂y,y⠀0⡀0▗t  ⠈6▖c┓6,c⠀1li⠈j`0`0▊0⡀1▍t        ⠈i▝i▃g▃g▘t      ",
+    "      ▂c▁3▁3▁g▀c⠁3      ▆6▆q▀c▌i⠂g⠀0⠀0▕i▍n                          ",
+    "        ▔k▔k                ▕6,d|t⠀0⠁t▗t▌d                          ",
+    "                              ⠈3▅t▀g▀t▆i                            ",
 ];
 
 #[derive(Debug, Clone, Copy)]
@@ -116,6 +120,22 @@ mod tests {
     fn art_not_empty() {
         let r = rows();
         assert!(r.iter().flatten().any(|c| c.ch != ' '));
+    }
+    #[test]
+    fn art_uses_varied_symbols() {
+        use std::collections::HashSet;
+        let r = rows();
+        let distinct: HashSet<char> = r
+            .iter()
+            .flatten()
+            .map(|c| c.ch)
+            .filter(|c| *c != ' ')
+            .collect();
+        assert!(
+            distinct.len() >= 15,
+            "only {} distinct symbols",
+            distinct.len()
+        );
     }
     #[test]
     fn palette_indices_valid() {

@@ -13,20 +13,20 @@ pub fn update_commands(info: &SystemInfo) -> Vec<CommandSpec> {
             },
             CommandSpec {
                 program: "apt".into(),
-                args: vec!["upgrade".into()],
+                args: vec!["upgrade".into(), "-y".into()],
                 risk: Risk::Caution,
                 needs_root: true,
             },
         ],
         Some("dnf") => vec![CommandSpec {
             program: "dnf".into(),
-            args: vec!["upgrade".into()],
+            args: vec!["upgrade".into(), "-y".into()],
             risk: Risk::Caution,
             needs_root: true,
         }],
         Some("pacman") => vec![CommandSpec {
             program: "pacman".into(),
-            args: vec!["-Syu".into()],
+            args: vec!["-Syu".into(), "--noconfirm".into()],
             risk: Risk::Caution,
             needs_root: true,
         }],
@@ -46,7 +46,12 @@ pub fn update_commands(info: &SystemInfo) -> Vec<CommandSpec> {
         ],
         Some("winget") => vec![CommandSpec {
             program: "winget".into(),
-            args: vec!["upgrade".into(), "--all".into()],
+            args: vec![
+                "upgrade".into(),
+                "--all".into(),
+                "--accept-source-agreements".into(),
+                "--accept-package-agreements".into(),
+            ],
             risk: Risk::Caution,
             needs_root: false,
         }],
@@ -60,7 +65,7 @@ pub fn clean_commands(info: &SystemInfo) -> Vec<CommandSpec> {
         Some("apt") => vec![
             CommandSpec {
                 program: "apt".into(),
-                args: vec!["autoremove".into()],
+                args: vec!["autoremove".into(), "-y".into()],
                 risk: Risk::Caution,
                 needs_root: true,
             },

@@ -29,12 +29,39 @@ pub struct RunResult {
 
 #[allow(dead_code)]
 pub fn run(spec: &CommandSpec) -> Result<RunResult> {
-    let output = Command::new(&spec.program).args(&spec.args).output()?;
+    let (program, args) = effective(spec);
+    let status = Command::new(&program)
+        .args(&args)
+        .stdin(std::process::Stdio::inherit())
+        .stdout(std::process::Stdio::inherit())
+        .stderr(std::process::Stdio::inherit())
+        .status()?;
+    Ok(RunResult {
+        status: status.code().unwrap_or(-1),
+        stdout: String::new(),
+        stderr: String::new(),
+    })
+}
+
+#[allow(dead_code)]
+pub fn run_capture(spec: &CommandSpec) -> Result<RunResult> {
+    let (program, args) = effective(spec);
+    let output = Command::new(&program).args(&args).output()?;
     Ok(RunResult {
         status: output.status.code().unwrap_or(-1),
         stdout: String::from_utf8_lossy(&output.stdout).to_string(),
         stderr: String::from_utf8_lossy(&output.stderr).to_string(),
     })
+}
+
+fn effective(spec: &CommandSpec) -> (String, Vec<String>) {
+    if spec.needs_root {
+        let mut args = vec![spec.program.clone()];
+        args.extend(spec.args.clone());
+        ("sudo".to_string(), args)
+    } else {
+        (spec.program.clone(), spec.args.clone())
+    }
 }
 
 #[allow(dead_code)]
@@ -52,12 +79,9 @@ pub fn confirm_prompt(prompt: &str) -> Result<bool> {
 
 #[allow(dead_code)]
 pub fn render_command(spec: &CommandSpec) -> String {
-    let mut parts = Vec::new();
-    if spec.needs_root {
-        parts.push("sudo".to_string());
-    }
-    parts.push(spec.program.clone());
-    parts.extend(spec.args.clone());
+    let (program, args) = effective(spec);
+    let mut parts = vec![program];
+    parts.extend(args);
     parts.join(" ")
 }
 

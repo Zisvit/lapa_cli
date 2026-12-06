@@ -151,7 +151,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
     let mood = mood_for(state);
     let voice_line = voice::line(ctx.lang, mood);
     let explanation = hints::explain(ctx.lang, &mascot_topic(state, ctx));
-    let mut art = crate::lapa::mascot::rows();
+    let mut art = crate::lapa::mascot::rows_for(mood);
     crate::lapa::mascot::overlay(&mut art, mood, state.tick / 3);
     let mut mascot_lines: Vec<Line> = Vec::new();
     for _ in 0..crate::lapa::mascot::bob(state.tick) {

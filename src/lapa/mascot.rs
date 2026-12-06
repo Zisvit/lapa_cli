@@ -13,12 +13,24 @@ impl Mood {
     #[allow(dead_code)]
     pub fn art(&self) -> &'static str {
         match self {
-            Mood::Wave => " /\\_/\\  \n( ^.^ )/\n > ^ <  \n  / \\   ",
-            Mood::Think => " /\\_/\\  \n( o.o ) \n > ~ <  \n  / \\   ",
-            Mood::Ok => " /\\_/\\  \n( ^_^ ) \n > ^ <  \n  / \\   ",
-            Mood::Warn => " /\\_/\\  \n( o_O ) \n > ! <  \n  / \\   ",
-            Mood::Grr => " /\\_/\\  \n( >_< ) \n > # <  \n  / \\   ",
-            Mood::Sleep => " /\\_/\\  \n( -.- ) \n > z <  \n  / \\   ",
+            Mood::Wave => {
+                "      /\\_____/\\\n     /  .   .  \\\n    ( ==  ^  == )  _\n     \\    w    /  ( \\\n      )  ___  (   ) )\n     / /     \\ \\_//\n    ( (  ЛАПА ) )\n     \\_\\_____/_/\n       U     U"
+            }
+            Mood::Think => {
+                "      /\\_____/\\\n     /  .   .  \\\n    ( ==  ?  == )\n     \\    ~    /  ?\n      )  ___  (  /\n     / /     \\ \\\n    ( (  ЛАПА ) )\n     \\_\\_____/_/\n       U     U"
+            }
+            Mood::Ok => {
+                "      /\\_____/\\\n     /  ^   ^  \\\n    ( ==  w  == )\n     \\    ^    /\n      )  ___  (\n     / /     \\ \\\n    ( (  ЛАПА ) )\n     \\_\\_____/_/\n       U     U"
+            }
+            Mood::Warn => {
+                "      /\\_____/\\\n     /  o   O  \\\n    ( ==  !  == )\n     \\    ~    /  !\n      )  ___  (\n     / /     \\ \\\n    ( (  ЛАПА ) )\n     \\_\\_____/_/\n       U     U"
+            }
+            Mood::Grr => {
+                "      /\\_____/\\\n     /  >   <  \\\n    ( ==  #  == )\n     \\   \\_/   /\n      )  ___  (\n     / /     \\ \\\n    ( (  ЛАПА ) )\n     \\_\\_____/_/\n       U     U"
+            }
+            Mood::Sleep => {
+                "      /\\_____/\\\n     /  -   -  \\  z\n    ( ==  .  == ) zZ\n     \\    -    /\n      )  ___  (\n     / /     \\ \\\n    ( (  ЛАПА ) )\n     \\_\\_____/_/\n       U     U"
+            }
         }
     }
 }
@@ -28,6 +40,8 @@ mod tests {
     use super::*;
     #[test]
     fn art_not_empty() {
-        assert!(Mood::Wave.art().contains("^.^"));
+        let art = Mood::Wave.art();
+        assert!(art.contains("ЛАПА"));
+        assert!(art.contains("/\\_____"));
     }
 }

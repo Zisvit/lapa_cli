@@ -6,22 +6,33 @@ use ratatui::prelude::*;
 use ratatui::widgets::*;
 
 pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
-    let chunks = Layout::default()
+    let outer = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Length(7),
-            Constraint::Min(5),
-            Constraint::Length(1),
-        ])
+        .constraints([Constraint::Min(10), Constraint::Length(1)])
         .split(f.area());
-    let mascot = format!(
-        "{}\n{}",
-        Mood::Wave.art(),
-        voice::line(ctx.lang, Mood::Wave)
-    );
+
+    let main = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([Constraint::Min(40), Constraint::Length(30)])
+        .split(outer[0]);
+
+    let mood = match state.screen {
+        Screen::Home => Mood::Wave,
+        Screen::Catalog => Mood::Think,
+        Screen::Doctor => Mood::Ok,
+        Screen::Guides => Mood::Think,
+        Screen::Settings => Mood::Ok,
+    };
+    let mascot = format!("{}\n\n{}", mood.art(), voice::line(ctx.lang, mood));
     f.render_widget(
-        Paragraph::new(mascot).block(Block::default().borders(Borders::ALL).title("Lapa")),
-        chunks[0],
+        Paragraph::new(mascot)
+            .block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .title(pick(ctx.lang, "Лапа", "Lapa")),
+            )
+            .wrap(Wrap { trim: false }),
+        main[1],
     );
 
     let title = pick(
@@ -29,6 +40,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         "Лапа — терминальный помощник",
         "Lapa — terminal helper",
     );
+    let content_area = main[0];
     match state.screen {
         Screen::Home => {
             let items = [
@@ -48,7 +60,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
                 ListItem::new(format!("{prefix}{s}"))
             }))
             .block(Block::default().borders(Borders::ALL).title(title));
-            f.render_widget(list, chunks[1]);
+            f.render_widget(list, content_area);
         }
         Screen::Catalog => {
             let lines: Vec<ListItem> = if let Some(cat) = &state.catalog {
@@ -77,7 +89,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
                     "Каталог",
                     "Catalog",
                 ))),
-                chunks[1],
+                content_area,
             );
         }
         Screen::Doctor => {
@@ -98,7 +110,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
             };
             f.render_widget(
                 List::new(lines).block(Block::default().borders(Borders::ALL).title("Doctor")),
-                chunks[1],
+                content_area,
             );
         }
         Screen::Guides => {
@@ -119,7 +131,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
                     "Гайды",
                     "Guides",
                 ))),
-                chunks[1],
+                content_area,
             );
         }
         Screen::Settings => {
@@ -137,21 +149,21 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
                     "Настройки",
                     "Settings",
                 ))),
-                chunks[1],
+                content_area,
             );
         }
     }
     let help = match state.screen {
         Screen::Catalog | Screen::Settings => pick(
             ctx.lang,
-            "↑↓/jk навигация · Enter выбрать · e редактировать overlay · q назад/выход",
-            "↑↓/jk navigate · Enter select · e edit overlay · q back/quit",
+            "↑↓/jk навигация · Enter выбрать · e overlay · q назад · Ctrl+C/X выход · Ctrl+Z пауза",
+            "↑↓/jk navigate · Enter select · e overlay · q back · Ctrl+C/X quit · Ctrl+Z suspend",
         ),
         _ => pick(
             ctx.lang,
-            "↑↓/jk навигация · Enter выбрать · q назад/выход",
-            "↑↓/jk navigate · Enter select · q back/quit",
+            "↑↓/jk навигация · Enter выбрать · q назад/выход · Ctrl+C/X выход · Ctrl+Z пауза",
+            "↑↓/jk navigate · Enter select · q back/quit · Ctrl+C/X quit · Ctrl+Z suspend",
         ),
     };
-    f.render_widget(Paragraph::new(help), chunks[2]);
+    f.render_widget(Paragraph::new(help), outer[1]);
 }

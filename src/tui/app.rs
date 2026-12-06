@@ -2,7 +2,7 @@ use crate::app::AppContext;
 use crate::catalog::{embedded, overlay::Overlay};
 use crate::system::{detect, doctor};
 use anyhow::Result;
-use crossterm::event::{self, Event, KeyCode};
+use crossterm::event::{self, Event, KeyCode, KeyModifiers};
 use crossterm::execute;
 use crossterm::terminal::{
     disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
@@ -95,21 +95,44 @@ pub fn run(ctx: AppContext) -> Result<()> {
         terminal.draw(|f| super::ui::draw(f, &ctx, &state))?;
         if event::poll(Duration::from_millis(200))? {
             if let Event::Key(key) = event::read()? {
-                match key.code {
-                    KeyCode::Char('q') => {
+                let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+                match (ctrl, key.code) {
+                    (true, KeyCode::Char('c')) | (true, KeyCode::Char('x')) => {
+                        state.should_quit = true;
+                    }
+                    (true, KeyCode::Char('z')) => {
+                        #[cfg(unix)]
+                        {
+                            disable_raw_mode()?;
+                            execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+                            terminal.show_cursor()?;
+                            let _ = Command::new("kill")
+                                .args(["-s", "TSTP", &std::process::id().to_string()])
+                                .status();
+                            // resumed
+                            enable_raw_mode()?;
+                            execute!(terminal.backend_mut(), EnterAlternateScreen)?;
+                            terminal.clear()?;
+                        }
+                        #[cfg(not(unix))]
+                        {
+                            state.should_quit = true;
+                        }
+                    }
+                    (false, KeyCode::Char('q')) => {
                         if state.screen == Screen::Home {
                             state.should_quit = true;
                         } else {
                             state.screen = Screen::Home;
                         }
                     }
-                    KeyCode::Down | KeyCode::Char('j') => {
+                    (false, KeyCode::Down) | (false, KeyCode::Char('j')) => {
                         state.menu_idx = state.menu_idx.saturating_add(1);
                     }
-                    KeyCode::Up | KeyCode::Char('k') => {
+                    (false, KeyCode::Up) | (false, KeyCode::Char('k')) => {
                         state.menu_idx = state.menu_idx.saturating_sub(1);
                     }
-                    KeyCode::Char('e') => {
+                    (false, KeyCode::Char('e')) => {
                         if matches!(state.screen, Screen::Catalog | Screen::Settings) {
                             disable_raw_mode()?;
                             execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
@@ -122,7 +145,7 @@ pub fn run(ctx: AppContext) -> Result<()> {
                             state.enter(Screen::Catalog);
                         }
                     }
-                    KeyCode::Enter => match state.screen {
+                    (false, KeyCode::Enter) => match state.screen {
                         Screen::Home => match state.menu_idx % 6 {
                             0 => state.enter(Screen::Doctor),
                             1 => state.enter(Screen::Catalog),

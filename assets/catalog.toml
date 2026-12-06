@@ -1,0 +1,976 @@
+[[categories]]
+id = "packages"
+name_ru = "Пакеты"
+name_en = "Packages"
+description_ru = "Установка и обновление программ"
+description_en = "Install and update software"
+
+[[categories]]
+id = "files"
+name_ru = "Файлы и права"
+name_en = "Files and permissions"
+description_ru = "Работа с файлами, каталогами и правами доступа"
+description_en = "Work with files, directories, and permissions"
+
+[[categories]]
+id = "text"
+name_ru = "Текст и поиск"
+name_en = "Text and search"
+description_ru = "Просмотр, поиск и обработка текста"
+description_en = "View, search, and process text"
+
+[[categories]]
+id = "archive"
+name_ru = "Архивы и передача"
+name_en = "Archives and transfer"
+description_ru = "Архивация, сжатие и передача данных"
+description_en = "Archiving, compression, and data transfer"
+
+[[categories]]
+id = "process"
+name_ru = "Процессы, службы, логи"
+name_en = "Processes, services, logs"
+description_ru = "Управление процессами, службами и журналами"
+description_en = "Manage processes, services, and logs"
+
+[[categories]]
+id = "network"
+name_ru = "Сеть"
+name_en = "Network"
+description_ru = "Сетевые подключения и диагностика"
+description_en = "Network connections and diagnostics"
+
+[[categories]]
+id = "disks"
+name_ru = "Диски и ФС"
+name_en = "Disks and filesystems"
+description_ru = "Диски, разделы и файловые системы"
+description_en = "Disks, partitions, and filesystems"
+
+[[categories]]
+id = "users"
+name_ru = "Пользователи и доступ"
+name_en = "Users and access"
+description_ru = "Управление пользователями и привилегиями"
+description_en = "Manage users and privileges"
+
+[[categories]]
+id = "hardware"
+name_ru = "Железо и инфо о системе"
+name_en = "Hardware and system info"
+description_ru = "Информация об оборудовании и системе"
+description_en = "Hardware and system information"
+
+[[categories]]
+id = "shell"
+name_ru = "Shell и базовое"
+name_en = "Shell basics"
+description_ru = "Базовые команды оболочки"
+description_en = "Basic shell commands"
+
+[[categories]]
+id = "vcs"
+name_ru = "Git и VCS"
+name_en = "Git and VCS"
+description_ru = "Контроль версий"
+description_en = "Version control"
+
+[[categories]]
+id = "dev"
+name_ru = "Разработка и сборка"
+name_en = "Development and build"
+description_ru = "Инструменты разработки и сборки"
+description_en = "Development and build tools"
+
+[[categories]]
+id = "containers"
+name_ru = "Контейнеры и виртуализация"
+name_en = "Containers and virtualization"
+description_ru = "Контейнеры и виртуальные среды"
+description_en = "Containers and virtual environments"
+
+[[categories]]
+id = "security"
+name_ru = "Безопасность и шифрование"
+name_en = "Security and crypto"
+description_ru = "Шифрование, ключи и безопасность"
+description_en = "Encryption, keys, and security"
+
+[[categories]]
+id = "media"
+name_ru = "Мультимедиа"
+name_en = "Media"
+description_ru = "Обработка аудио и видео"
+description_en = "Audio and video processing"
+
+[[categories]]
+id = "database"
+name_ru = "Базы данных"
+name_en = "Databases"
+description_ru = "Работа с базами данных"
+description_en = "Work with databases"
+
+[[categories]]
+id = "terminal"
+name_ru = "Терминал и мультиплексоры"
+name_en = "Terminal and multiplexers"
+description_ru = "Терминальные мультиплексоры и утилиты сессий"
+description_en = "Terminal multiplexers and session utilities"
+
+# --- packages ---
+
+[[utilities]]
+name = "apt"
+category = "packages"
+summary_ru = "Менеджер пакетов Debian/Ubuntu"
+summary_en = "Debian/Ubuntu package manager"
+usage = ["sudo apt update", "sudo apt install <pkg>", "sudo apt upgrade", "apt search <query>"]
+danger = "caution"
+os = ["linux"]
+see_also = ["dpkg", "apt-cache"]
+[[utilities.examples]]
+cmd = "apt search nginx"
+note_ru = "Найти пакет по имени"
+note_en = "Search package by name"
+[[utilities.examples]]
+cmd = "sudo apt install curl"
+note_ru = "Установить пакет"
+note_en = "Install a package"
+
+[[utilities]]
+name = "dpkg"
+category = "packages"
+summary_ru = "Низкоуровневый менеджер пакетов .deb"
+summary_en = "Low-level .deb package manager"
+usage = ["dpkg -l", "dpkg -L <pkg>", "sudo dpkg -i <file.deb>"]
+danger = "caution"
+os = ["linux"]
+see_also = ["apt"]
+[[utilities.examples]]
+cmd = "dpkg -l | grep nginx"
+note_ru = "Проверить, установлен ли пакет"
+note_en = "Check whether a package is installed"
+[[utilities.examples]]
+cmd = "dpkg -L curl"
+note_ru = "Показать файлы, установленные пакетом"
+note_en = "List files installed by a package"
+
+# --- files ---
+
+[[utilities]]
+name = "ls"
+category = "files"
+summary_ru = "Показать содержимое каталога"
+summary_en = "List directory contents"
+usage = ["ls", "ls -la", "ls -lh <path>"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["find", "tree"]
+[[utilities.examples]]
+cmd = "ls -la"
+note_ru = "Показать все файлы с подробностями"
+note_en = "Show all files with details"
+[[utilities.examples]]
+cmd = "ls -lh"
+note_ru = "Показать размеры в удобном виде"
+note_en = "Show human-readable sizes"
+
+[[utilities]]
+name = "cp"
+category = "files"
+summary_ru = "Копировать файлы и каталоги"
+summary_en = "Copy files and directories"
+usage = ["cp <src> <dst>", "cp -r <dir> <dst>", "cp -i <src> <dst>"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["mv", "rsync"]
+[[utilities.examples]]
+cmd = "cp -r project project.bak"
+note_ru = "Скопировать каталог рекурсивно"
+note_en = "Copy a directory recursively"
+[[utilities.examples]]
+cmd = "cp -i config.yml config.yml.bak"
+note_ru = "Копировать с подтверждением перезаписи"
+note_en = "Copy with overwrite confirmation"
+
+[[utilities]]
+name = "mv"
+category = "files"
+summary_ru = "Переместить или переименовать файлы"
+summary_en = "Move or rename files"
+usage = ["mv <src> <dst>", "mv -i <src> <dst>"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["cp", "rm"]
+[[utilities.examples]]
+cmd = "mv old.txt new.txt"
+note_ru = "Переименовать файл"
+note_en = "Rename a file"
+[[utilities.examples]]
+cmd = "mv *.log archive/"
+note_ru = "Переместить файлы в каталог"
+note_en = "Move files into a directory"
+
+[[utilities]]
+name = "rm"
+category = "files"
+summary_ru = "Удалить файлы и каталоги"
+summary_en = "Remove files and directories"
+usage = ["rm <file>", "rm -r <dir>", "rm -i <file>"]
+danger = "danger"
+os = ["linux", "macos"]
+see_also = ["mv", "find"]
+[[utilities.examples]]
+cmd = "rm -i old.log"
+note_ru = "Удалить файл с подтверждением"
+note_en = "Remove a file with confirmation"
+[[utilities.examples]]
+cmd = "rm -rf build/"
+note_ru = "Удалить каталог рекурсивно (осторожно)"
+note_en = "Remove a directory recursively (careful)"
+
+[[utilities]]
+name = "chmod"
+category = "files"
+summary_ru = "Изменить права доступа к файлам"
+summary_en = "Change file permissions"
+usage = ["chmod 644 <file>", "chmod +x <script>", "chmod -R 755 <dir>"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["chown", "ls"]
+[[utilities.examples]]
+cmd = "chmod +x script.sh"
+note_ru = "Сделать файл исполняемым"
+note_en = "Make a file executable"
+[[utilities.examples]]
+cmd = "chmod 600 ~/.ssh/id_rsa"
+note_ru = "Ограничить доступ к приватному ключу"
+note_en = "Restrict access to a private key"
+
+[[utilities]]
+name = "chown"
+category = "files"
+summary_ru = "Изменить владельца и группу файла"
+summary_en = "Change file owner and group"
+usage = ["sudo chown <user>:<group> <file>", "sudo chown -R <user> <dir>"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["chmod", "ls"]
+[[utilities.examples]]
+cmd = "sudo chown user:user file.txt"
+note_ru = "Сменить владельца файла"
+note_en = "Change file owner"
+[[utilities.examples]]
+cmd = "sudo chown -R www-data:www-data /var/www"
+note_ru = "Сменить владельца каталога рекурсивно"
+note_en = "Change directory owner recursively"
+
+[[utilities]]
+name = "find"
+category = "files"
+summary_ru = "Найти файлы и каталоги по условиям"
+summary_en = "Find files and directories by criteria"
+usage = ["find <path> -name '<pattern>'", "find <path> -type f -size +100M", "find <path> -mtime -1"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["grep", "ls"]
+[[utilities.examples]]
+cmd = "find . -name '*.log'"
+note_ru = "Найти все .log файлы"
+note_en = "Find all .log files"
+[[utilities.examples]]
+cmd = "find /var -type f -size +100M"
+note_ru = "Найти файлы больше 100 МБ"
+note_en = "Find files larger than 100 MB"
+
+# --- text ---
+
+[[utilities]]
+name = "grep"
+category = "text"
+summary_ru = "Искать текст по шаблону"
+summary_en = "Search text by pattern"
+usage = ["grep '<pattern>' <file>", "grep -R '<pattern>' <dir>", "grep -n '<pattern>' <file>"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["sed", "awk", "find"]
+[[utilities.examples]]
+cmd = "grep -R \"TODO\" src/"
+note_ru = "Найти TODO рекурсивно в коде"
+note_en = "Find TODOs recursively in code"
+[[utilities.examples]]
+cmd = "grep -n \"error\" app.log"
+note_ru = "Показать строки с номерами"
+note_en = "Show matching lines with numbers"
+
+[[utilities]]
+name = "cat"
+category = "text"
+summary_ru = "Вывести содержимое файла"
+summary_en = "Print file contents"
+usage = ["cat <file>", "cat -n <file>"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["less", "head", "tail"]
+[[utilities.examples]]
+cmd = "cat /etc/os-release"
+note_ru = "Показать информацию об ОС"
+note_en = "Show OS information"
+[[utilities.examples]]
+cmd = "cat -n script.sh"
+note_ru = "Показать файл с номерами строк"
+note_en = "Show file with line numbers"
+
+[[utilities]]
+name = "less"
+category = "text"
+summary_ru = "Постраничный просмотр текста"
+summary_en = "Page through text"
+usage = ["less <file>", "command | less"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["cat", "grep"]
+[[utilities.examples]]
+cmd = "less /var/log/syslog"
+note_ru = "Просмотреть лог с прокруткой"
+note_en = "View a log with scrolling"
+[[utilities.examples]]
+cmd = "journalctl -xe | less"
+note_ru = "Постраничный просмотр вывода команды"
+note_en = "Page through command output"
+
+[[utilities]]
+name = "sed"
+category = "text"
+summary_ru = "Потоковый редактор текста"
+summary_en = "Stream editor for text"
+usage = ["sed 's/old/new/g' <file>", "sed -n '1,20p' <file>"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["awk", "grep"]
+[[utilities.examples]]
+cmd = "sed -n '1,10p' file.txt"
+note_ru = "Показать первые 10 строк"
+note_en = "Print first 10 lines"
+[[utilities.examples]]
+cmd = "sed 's/foo/bar/g' file.txt"
+note_ru = "Заменить текст в выводе"
+note_en = "Replace text in output"
+
+[[utilities]]
+name = "awk"
+category = "text"
+summary_ru = "Извлечение и обработка полей текста"
+summary_en = "Extract and process text fields"
+usage = ["awk '{print $1}' <file>", "awk -F: '{print $1}' /etc/passwd"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["sed", "grep", "cut"]
+[[utilities.examples]]
+cmd = "awk '{print $1, $3}' file.txt"
+note_ru = "Вывести первый и третий столбцы"
+note_en = "Print first and third columns"
+[[utilities.examples]]
+cmd = "awk -F: '{print $1}' /etc/passwd"
+note_ru = "Список имён пользователей"
+note_en = "List user names"
+
+# --- archive ---
+
+[[utilities]]
+name = "tar"
+category = "archive"
+summary_ru = "Создать или распаковать архив tar"
+summary_en = "Create or extract tar archives"
+usage = ["tar -czf archive.tar.gz <dir>", "tar -xvf archive.tar.gz", "tar -tf archive.tar.gz"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["gzip", "rsync"]
+[[utilities.examples]]
+cmd = "tar -czf backup.tar.gz /home/user/docs"
+note_ru = "Создать сжатый архив"
+note_en = "Create a compressed archive"
+[[utilities.examples]]
+cmd = "tar -xvf backup.tar.gz -C /tmp"
+note_ru = "Распаковать архив в каталог"
+note_en = "Extract archive into a directory"
+
+[[utilities]]
+name = "curl"
+category = "archive"
+summary_ru = "Передача данных по URL (HTTP, FTP и др.)"
+summary_en = "Transfer data from or to a URL (HTTP, FTP, etc.)"
+usage = ["curl -O <url>", "curl -L <url>", "curl -I <url>"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["wget", "ssh"]
+[[utilities.examples]]
+cmd = "curl -I https://example.com"
+note_ru = "Показать только заголовки ответа"
+note_en = "Show response headers only"
+[[utilities.examples]]
+cmd = "curl -L -o file.zip https://example.com/file.zip"
+note_ru = "Скачать файл по ссылке"
+note_en = "Download a file from URL"
+
+[[utilities]]
+name = "wget"
+category = "archive"
+summary_ru = "Скачать файлы из сети"
+summary_en = "Download files from the web"
+usage = ["wget <url>", "wget -O <file> <url>", "wget -c <url>"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["curl", "rsync"]
+[[utilities.examples]]
+cmd = "wget https://example.com/file.tar.gz"
+note_ru = "Скачать файл"
+note_en = "Download a file"
+[[utilities.examples]]
+cmd = "wget -c https://example.com/big.iso"
+note_ru = "Продолжить прерванную загрузку"
+note_en = "Resume an interrupted download"
+
+[[utilities]]
+name = "rsync"
+category = "archive"
+summary_ru = "Синхронизация файлов и каталогов"
+summary_en = "Synchronize files and directories"
+usage = ["rsync -av <src>/ <dst>/", "rsync -avz <src> user@host:<dst>"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["cp", "ssh", "tar"]
+[[utilities.examples]]
+cmd = "rsync -av --progress src/ dst/"
+note_ru = "Синхронизировать каталоги локально"
+note_en = "Sync directories locally"
+[[utilities.examples]]
+cmd = "rsync -avz project/ user@server:/backup/project/"
+note_ru = "Синхронизировать на удалённый сервер"
+note_en = "Sync to a remote server"
+
+# --- process ---
+
+[[utilities]]
+name = "ps"
+category = "process"
+summary_ru = "Показать запущенные процессы"
+summary_en = "Show running processes"
+usage = ["ps aux", "ps -ef", "ps aux | grep <name>"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["top", "kill"]
+[[utilities.examples]]
+cmd = "ps aux | head"
+note_ru = "Показать список процессов"
+note_en = "Show process list"
+[[utilities.examples]]
+cmd = "ps aux | grep nginx"
+note_ru = "Найти процесс по имени"
+note_en = "Find a process by name"
+
+[[utilities]]
+name = "top"
+category = "process"
+summary_ru = "Интерактивный монитор процессов"
+summary_en = "Interactive process monitor"
+usage = ["top", "top -o %CPU", "top -o %MEM"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["ps", "htop", "free"]
+[[utilities.examples]]
+cmd = "top"
+note_ru = "Открыть монитор процессов"
+note_en = "Open process monitor"
+[[utilities.examples]]
+cmd = "top -o %MEM"
+note_ru = "Сортировать по использованию памяти"
+note_en = "Sort by memory usage"
+
+[[utilities]]
+name = "systemctl"
+category = "process"
+summary_ru = "Управление службами systemd"
+summary_en = "Manage systemd services"
+usage = ["systemctl status <service>", "sudo systemctl restart <service>", "sudo systemctl enable <service>"]
+danger = "caution"
+os = ["linux"]
+see_also = ["journalctl"]
+[[utilities.examples]]
+cmd = "systemctl status ssh"
+note_ru = "Проверить статус службы"
+note_en = "Check service status"
+[[utilities.examples]]
+cmd = "sudo systemctl restart nginx"
+note_ru = "Перезапустить службу"
+note_en = "Restart a service"
+
+[[utilities]]
+name = "journalctl"
+category = "process"
+summary_ru = "Просмотр журналов systemd"
+summary_en = "View systemd journal logs"
+usage = ["journalctl -xe", "journalctl -u <service>", "journalctl -f"]
+danger = "safe"
+os = ["linux"]
+see_also = ["systemctl", "less"]
+[[utilities.examples]]
+cmd = "journalctl -u ssh -n 50"
+note_ru = "Последние 50 строк лога службы"
+note_en = "Last 50 log lines for a service"
+[[utilities.examples]]
+cmd = "journalctl -f"
+note_ru = "Следить за логами в реальном времени"
+note_en = "Follow logs in real time"
+
+# --- network ---
+
+[[utilities]]
+name = "ip"
+category = "network"
+summary_ru = "Показать и настроить сетевые интерфейсы и маршруты"
+summary_en = "Show and configure network interfaces and routes"
+usage = ["ip addr", "ip route", "ip link show"]
+danger = "caution"
+os = ["linux"]
+see_also = ["ss", "ping"]
+[[utilities.examples]]
+cmd = "ip addr show"
+note_ru = "Показать IP-адреса интерфейсов"
+note_en = "Show interface IP addresses"
+[[utilities.examples]]
+cmd = "ip route"
+note_ru = "Показать таблицу маршрутизации"
+note_en = "Show routing table"
+
+[[utilities]]
+name = "ss"
+category = "network"
+summary_ru = "Показать сокеты и сетевые соединения"
+summary_en = "Show sockets and network connections"
+usage = ["ss -tulpn", "ss -lnt", "ss -s"]
+danger = "safe"
+os = ["linux"]
+see_also = ["ip", "ping"]
+[[utilities.examples]]
+cmd = "ss -tulpn"
+note_ru = "Показать слушающие порты"
+note_en = "Show listening ports"
+[[utilities.examples]]
+cmd = "ss -s"
+note_ru = "Краткая статистика сокетов"
+note_en = "Socket statistics summary"
+
+[[utilities]]
+name = "ping"
+category = "network"
+summary_ru = "Проверить доступность хоста по сети"
+summary_en = "Check host reachability over the network"
+usage = ["ping <host>", "ping -c 4 <host>"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["ip", "ssh", "curl"]
+[[utilities.examples]]
+cmd = "ping -c 4 8.8.8.8"
+note_ru = "Отправить 4 пакета"
+note_en = "Send 4 packets"
+[[utilities.examples]]
+cmd = "ping -c 1 example.com"
+note_ru = "Быстрая проверка доступности"
+note_en = "Quick reachability check"
+
+[[utilities]]
+name = "ssh"
+category = "network"
+summary_ru = "Подключение к удалённой машине по SSH"
+summary_en = "Connect to a remote machine over SSH"
+usage = ["ssh user@host", "ssh -p <port> user@host", "ssh -i <key> user@host"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["scp", "rsync", "ssh-keygen"]
+[[utilities.examples]]
+cmd = "ssh user@192.168.1.10"
+note_ru = "Подключиться к серверу"
+note_en = "Connect to a server"
+[[utilities.examples]]
+cmd = "ssh -i ~/.ssh/id_ed25519 user@host"
+note_ru = "Подключиться с указанием ключа"
+note_en = "Connect using a specific key"
+
+# --- disks ---
+
+[[utilities]]
+name = "lsblk"
+category = "disks"
+summary_ru = "Показать блочные устройства и разделы"
+summary_en = "List block devices and partitions"
+usage = ["lsblk", "lsblk -f", "lsblk -o NAME,SIZE,TYPE,MOUNTPOINT"]
+danger = "safe"
+os = ["linux"]
+see_also = ["mount", "df", "blkid"]
+[[utilities.examples]]
+cmd = "lsblk -f"
+note_ru = "Показать устройства с файловыми системами"
+note_en = "Show devices with filesystems"
+[[utilities.examples]]
+cmd = "lsblk -o NAME,SIZE,TYPE,MOUNTPOINT"
+note_ru = "Компактный вывод ключевых полей"
+note_en = "Compact output of key fields"
+
+[[utilities]]
+name = "mount"
+category = "disks"
+summary_ru = "Монтировать файловую систему"
+summary_en = "Mount a filesystem"
+usage = ["mount", "sudo mount <device> <dir>", "sudo mount -o ro <device> <dir>"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["umount", "lsblk", "df"]
+[[utilities.examples]]
+cmd = "mount | head"
+note_ru = "Показать смонтированные файловые системы"
+note_en = "Show mounted filesystems"
+[[utilities.examples]]
+cmd = "sudo mount /dev/sdb1 /mnt/usb"
+note_ru = "Смонтировать устройство в каталог"
+note_en = "Mount a device to a directory"
+
+[[utilities]]
+name = "df"
+category = "disks"
+summary_ru = "Показать использование дискового пространства"
+summary_en = "Show disk space usage"
+usage = ["df -h", "df -h <path>", "df -i"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["du", "lsblk"]
+[[utilities.examples]]
+cmd = "df -h"
+note_ru = "Показать свободное место по ФС"
+note_en = "Show free space by filesystem"
+[[utilities.examples]]
+cmd = "df -h /"
+note_ru = "Показать место на корневом разделе"
+note_en = "Show space on root filesystem"
+
+[[utilities]]
+name = "du"
+category = "disks"
+summary_ru = "Оценить размер файлов и каталогов"
+summary_en = "Estimate file and directory space usage"
+usage = ["du -sh <path>", "du -h --max-depth=1 <dir>"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["df", "ls"]
+[[utilities.examples]]
+cmd = "du -sh *"
+note_ru = "Размеры объектов в текущем каталоге"
+note_en = "Sizes of items in current directory"
+[[utilities.examples]]
+cmd = "du -h --max-depth=1 /var | sort -h"
+note_ru = "Найти самые тяжёлые каталоги в /var"
+note_en = "Find heaviest directories under /var"
+
+# --- users ---
+
+[[utilities]]
+name = "sudo"
+category = "users"
+summary_ru = "Выполнить команду от имени другого пользователя (обычно root)"
+summary_en = "Run a command as another user (usually root)"
+usage = ["sudo <command>", "sudo -u <user> <command>", "sudo -l"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["su", "adduser"]
+[[utilities.examples]]
+cmd = "sudo apt update"
+note_ru = "Запустить команду с правами root"
+note_en = "Run a command with root privileges"
+[[utilities.examples]]
+cmd = "sudo -l"
+note_ru = "Показать разрешённые sudo-команды"
+note_en = "Show allowed sudo commands"
+
+[[utilities]]
+name = "adduser"
+category = "users"
+summary_ru = "Создать нового пользователя"
+summary_en = "Create a new user"
+usage = ["sudo adduser <name>", "sudo adduser <name> <group>"]
+danger = "caution"
+os = ["linux"]
+see_also = ["passwd", "usermod", "sudo"]
+[[utilities.examples]]
+cmd = "sudo adduser alice"
+note_ru = "Создать пользователя интерактивно"
+note_en = "Create a user interactively"
+[[utilities.examples]]
+cmd = "sudo adduser alice sudo"
+note_ru = "Добавить пользователя в группу sudo"
+note_en = "Add a user to the sudo group"
+
+[[utilities]]
+name = "passwd"
+category = "users"
+summary_ru = "Изменить пароль пользователя"
+summary_en = "Change a user password"
+usage = ["passwd", "sudo passwd <user>"]
+danger = "caution"
+os = ["linux"]
+see_also = ["adduser", "sudo"]
+[[utilities.examples]]
+cmd = "passwd"
+note_ru = "Сменить свой пароль"
+note_en = "Change your own password"
+[[utilities.examples]]
+cmd = "sudo passwd alice"
+note_ru = "Сменить пароль другого пользователя"
+note_en = "Change another user's password"
+
+# --- hardware ---
+
+[[utilities]]
+name = "lscpu"
+category = "hardware"
+summary_ru = "Показать информацию о CPU"
+summary_en = "Show CPU information"
+usage = ["lscpu", "lscpu -e"]
+danger = "safe"
+os = ["linux"]
+see_also = ["uname", "free", "dmesg"]
+[[utilities.examples]]
+cmd = "lscpu"
+note_ru = "Показать сведения о процессоре"
+note_en = "Show processor details"
+[[utilities.examples]]
+cmd = "lscpu -e"
+note_ru = "Показать информацию по ядрам"
+note_en = "Show per-core information"
+
+[[utilities]]
+name = "dmesg"
+category = "hardware"
+summary_ru = "Показать сообщения ядра"
+summary_en = "Show kernel messages"
+usage = ["dmesg | tail", "dmesg -T", "sudo dmesg --follow"]
+danger = "safe"
+os = ["linux"]
+see_also = ["journalctl", "lscpu", "lsblk"]
+[[utilities.examples]]
+cmd = "dmesg -T | tail -n 50"
+note_ru = "Последние сообщения ядра с временем"
+note_en = "Last kernel messages with timestamps"
+[[utilities.examples]]
+cmd = "dmesg | grep -i usb"
+note_ru = "Найти сообщения ядра про USB"
+note_en = "Find kernel messages about USB"
+
+# --- shell ---
+
+[[utilities]]
+name = "uname"
+category = "shell"
+summary_ru = "Показать информацию о системе и ядре"
+summary_en = "Show system and kernel information"
+usage = ["uname -a", "uname -r", "uname -m"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["lscpu", "hostnamectl"]
+[[utilities.examples]]
+cmd = "uname -a"
+note_ru = "Показать всю базовую информацию о системе"
+note_en = "Show all basic system information"
+[[utilities.examples]]
+cmd = "uname -r"
+note_ru = "Показать версию ядра"
+note_en = "Show kernel version"
+
+[[utilities]]
+name = "pwd"
+category = "shell"
+summary_ru = "Показать текущий рабочий каталог"
+summary_en = "Print current working directory"
+usage = ["pwd"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["ls", "cd"]
+[[utilities.examples]]
+cmd = "pwd"
+note_ru = "Вывести полный путь текущего каталога"
+note_en = "Print full path of current directory"
+
+[[utilities]]
+name = "echo"
+category = "shell"
+summary_ru = "Вывести текст или значение переменной"
+summary_en = "Print text or variable value"
+usage = ["echo <text>", "echo $HOME", "echo -e 'line1\\nline2'"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["printf", "env"]
+[[utilities.examples]]
+cmd = "echo $SHELL"
+note_ru = "Показать текущую оболочку"
+note_en = "Show current shell"
+[[utilities.examples]]
+cmd = "echo \"Hello, world\""
+note_ru = "Вывести строку"
+note_en = "Print a string"
+
+# --- vcs ---
+
+[[utilities]]
+name = "git"
+category = "vcs"
+summary_ru = "Система контроля версий Git"
+summary_en = "Git version control system"
+usage = ["git status", "git add <file>", "git commit -m \"msg\"", "git log --oneline"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["make"]
+[[utilities.examples]]
+cmd = "git status"
+note_ru = "Показать состояние рабочего дерева"
+note_en = "Show working tree status"
+[[utilities.examples]]
+cmd = "git log --oneline -n 5"
+note_ru = "Показать последние 5 коммитов"
+note_en = "Show last 5 commits"
+
+# --- dev ---
+
+[[utilities]]
+name = "make"
+category = "dev"
+summary_ru = "Сборка проектов по Makefile"
+summary_en = "Build projects using Makefile"
+usage = ["make", "make <target>", "make -j4"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["gcc", "python3", "git"]
+[[utilities.examples]]
+cmd = "make -j4"
+note_ru = "Собрать проект в 4 потока"
+note_en = "Build project using 4 jobs"
+[[utilities.examples]]
+cmd = "make test"
+note_ru = "Запустить цель test из Makefile"
+note_en = "Run the test target from Makefile"
+
+[[utilities]]
+name = "python3"
+category = "dev"
+summary_ru = "Интерпретатор Python 3"
+summary_en = "Python 3 interpreter"
+usage = ["python3 <script.py>", "python3 -m venv .venv", "python3 -c '<code>'"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["pip", "make"]
+[[utilities.examples]]
+cmd = "python3 -m venv .venv"
+note_ru = "Создать виртуальное окружение"
+note_en = "Create a virtual environment"
+[[utilities.examples]]
+cmd = "python3 -c 'print(2+2)'"
+note_ru = "Выполнить короткий код"
+note_en = "Run a short code snippet"
+
+# --- containers ---
+
+[[utilities]]
+name = "docker"
+category = "containers"
+summary_ru = "Управление контейнерами Docker"
+summary_en = "Manage Docker containers"
+usage = ["docker ps", "docker run <image>", "docker compose up -d", "docker logs <container>"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["docker-compose", "systemctl"]
+[[utilities.examples]]
+cmd = "docker ps -a"
+note_ru = "Показать все контейнеры"
+note_en = "Show all containers"
+[[utilities.examples]]
+cmd = "docker logs -f myapp"
+note_ru = "Следить за логами контейнера"
+note_en = "Follow container logs"
+
+# --- security ---
+
+[[utilities]]
+name = "gpg"
+category = "security"
+summary_ru = "Шифрование и подпись данных (OpenPGP)"
+summary_en = "Encrypt and sign data (OpenPGP)"
+usage = ["gpg --encrypt <file>", "gpg --decrypt <file.gpg>", "gpg --list-keys"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["ssh-keygen", "openssl"]
+[[utilities.examples]]
+cmd = "gpg --list-keys"
+note_ru = "Показать импортированные ключи"
+note_en = "List imported keys"
+[[utilities.examples]]
+cmd = "gpg -c secrets.txt"
+note_ru = "Зашифровать файл симметричным паролем"
+note_en = "Encrypt a file with a symmetric passphrase"
+
+# --- media ---
+
+[[utilities]]
+name = "ffmpeg"
+category = "media"
+summary_ru = "Конвертация и обработка аудио/видео"
+summary_en = "Convert and process audio/video"
+usage = ["ffmpeg -i input.mp4 output.mkv", "ffmpeg -i input.mp4 -vn audio.mp3"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["ffprobe"]
+[[utilities.examples]]
+cmd = "ffmpeg -i input.mp4 -vn audio.mp3"
+note_ru = "Извлечь аудио из видео"
+note_en = "Extract audio from video"
+[[utilities.examples]]
+cmd = "ffmpeg -i input.mov -c:v libx264 output.mp4"
+note_ru = "Конвертировать видео в MP4 (H.264)"
+note_en = "Convert video to MP4 (H.264)"
+
+# --- database ---
+
+[[utilities]]
+name = "sqlite3"
+category = "database"
+summary_ru = "CLI для баз данных SQLite"
+summary_en = "CLI for SQLite databases"
+usage = ["sqlite3 <db.sqlite>", "sqlite3 <db.sqlite> '.tables'", "sqlite3 <db.sqlite> 'SELECT * FROM t;'"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["psql", "mysql"]
+[[utilities.examples]]
+cmd = "sqlite3 app.db '.tables'"
+note_ru = "Показать таблицы базы"
+note_en = "Show database tables"
+[[utilities.examples]]
+cmd = "sqlite3 app.db 'SELECT count(*) FROM users;'"
+note_ru = "Выполнить SQL-запрос"
+note_en = "Run an SQL query"
+
+# --- terminal ---
+
+[[utilities]]
+name = "tmux"
+category = "terminal"
+summary_ru = "Терминальный мультиплексор"
+summary_en = "Terminal multiplexer"
+usage = ["tmux", "tmux new -s <name>", "tmux attach -t <name>", "tmux ls"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["screen"]
+[[utilities.examples]]
+cmd = "tmux new -s work"
+note_ru = "Создать новую именованную сессию"
+note_en = "Create a new named session"
+[[utilities.examples]]
+cmd = "tmux attach -t work"
+note_ru = "Подключиться к сессии"
+note_en = "Attach to a session"

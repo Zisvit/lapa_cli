@@ -145,7 +145,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
 
     let main = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Min(44), Constraint::Length(50)])
+        .constraints([Constraint::Min(44), Constraint::Length(56)])
         .split(outer[1]);
 
     let mood = mood_for(state);
@@ -187,7 +187,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
         Style::default().fg(accent_pulse(state.tick)).italic(),
     )));
     mascot_lines.push(Line::from(""));
-    mascot_lines.extend(wrap_indented(&explanation, 46, "  "));
+    mascot_lines.extend(wrap_indented(&explanation, 52, "  "));
     let mascot = Paragraph::new(mascot_lines)
         .block(
             Block::default()

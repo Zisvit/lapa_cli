@@ -974,3 +974,1526 @@ note_en = "Create a new named session"
 cmd = "tmux attach -t work"
 note_ru = "Подключиться к сессии"
 note_en = "Attach to a session"
+[[utilities]]
+name = "dnf"
+category = "packages"
+summary_ru = "Менеджер пакетов Fedora/RHEL"
+summary_en = "Fedora/RHEL package manager"
+usage = ["sudo dnf upgrade", "sudo dnf install <pkg>"]
+danger = "caution"
+os = ["linux"]
+see_also = ["rpm"]
+[[utilities.examples]]
+cmd = "dnf search htop"
+note_ru = "Найти пакет"
+note_en = "Search package"
+
+[[utilities]]
+name = "pacman"
+category = "packages"
+summary_ru = "Менеджер пакетов Arch Linux"
+summary_en = "Arch Linux package manager"
+usage = ["sudo pacman -Syu", "sudo pacman -S <pkg>"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "pacman -Ss firefox"
+note_ru = "Найти пакет"
+note_en = "Search package"
+
+[[utilities]]
+name = "zypper"
+category = "packages"
+summary_ru = "Менеджер пакетов openSUSE"
+summary_en = "openSUSE package manager"
+usage = ["sudo zypper refresh", "sudo zypper install <pkg>"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "zypper search vim"
+note_ru = "Найти пакет"
+note_en = "Search package"
+
+[[utilities]]
+name = "apk"
+category = "packages"
+summary_ru = "Менеджер пакетов Alpine Linux"
+summary_en = "Alpine Linux package manager"
+usage = ["sudo apk update", "sudo apk add <pkg>"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "apk search curl"
+note_ru = "Найти пакет"
+note_en = "Search package"
+
+[[utilities]]
+name = "flatpak"
+category = "packages"
+summary_ru = "Установка приложений Flatpak"
+summary_en = "Install Flatpak apps"
+usage = ["flatpak install <app>", "flatpak update"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "flatpak list"
+note_ru = "Список приложений"
+note_en = "List apps"
+
+[[utilities]]
+name = "snap"
+category = "packages"
+summary_ru = "Установка приложений Snap"
+summary_en = "Install Snap apps"
+usage = ["sudo snap install <app>", "snap list"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "snap find hello"
+note_ru = "Найти пакет"
+note_en = "Find package"
+
+[[utilities]]
+name = "apt-cache"
+category = "packages"
+summary_ru = "Поиск и информация о пакетах APT"
+summary_en = "APT package query tool"
+usage = ["apt-cache search <term>", "apt-cache show <pkg>"]
+danger = "safe"
+os = ["linux"]
+see_also = ["apt"]
+[[utilities.examples]]
+cmd = "apt-cache policy bash"
+note_ru = "Показать версии"
+note_en = "Show versions"
+
+[[utilities]]
+name = "aptitude"
+category = "packages"
+summary_ru = "Интерактивный менеджер пакетов APT"
+summary_en = "Interactive APT frontend"
+usage = ["sudo aptitude update", "aptitude search <term>"]
+danger = "caution"
+os = ["linux"]
+see_also = ["apt"]
+[[utilities.examples]]
+cmd = "aptitude why <pkg>"
+note_ru = "Почему установлен пакет"
+note_en = "Why package is installed"
+
+[[utilities]]
+name = "touch"
+category = "files"
+summary_ru = "Создать файл или обновить время"
+summary_en = "Create file or update timestamp"
+usage = ["touch <file>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "touch notes.txt"
+note_ru = "Создать пустой файл"
+note_en = "Create empty file"
+
+[[utilities]]
+name = "mkdir"
+category = "files"
+summary_ru = "Создать каталог"
+summary_en = "Create directory"
+usage = ["mkdir -p <dir>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "mkdir -p projects/demo"
+note_ru = "Создать вложенные каталоги"
+note_en = "Create nested dirs"
+
+[[utilities]]
+name = "rmdir"
+category = "files"
+summary_ru = "Удалить пустой каталог"
+summary_en = "Remove empty directory"
+usage = ["rmdir <dir>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "rmdir olddir"
+note_ru = "Удалить пустой каталог"
+note_en = "Remove empty dir"
+
+[[utilities]]
+name = "ln"
+category = "files"
+summary_ru = "Создать ссылку"
+summary_en = "Create links"
+usage = ["ln -s <target> <link>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "ln -s /usr/bin/python3 ~/bin/python"
+note_ru = "Символическая ссылка"
+note_en = "Symlink"
+
+[[utilities]]
+name = "stat"
+category = "files"
+summary_ru = "Показать метаданные файла"
+summary_en = "Show file metadata"
+usage = ["stat <file>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "stat /etc/os-release"
+note_ru = "Информация о файле"
+note_en = "File info"
+
+[[utilities]]
+name = "file"
+category = "files"
+summary_ru = "Определить тип файла"
+summary_en = "Detect file type"
+usage = ["file <path>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "file image.png"
+note_ru = "Тип файла"
+note_en = "File type"
+
+[[utilities]]
+name = "tree"
+category = "files"
+summary_ru = "Показать дерево каталогов"
+summary_en = "Show directory tree"
+usage = ["tree -L 2"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "tree -L 1 /etc"
+note_ru = "Дерево на 1 уровень"
+note_en = "One-level tree"
+
+[[utilities]]
+name = "realpath"
+category = "files"
+summary_ru = "Показать абсолютный путь"
+summary_en = "Show absolute path"
+usage = ["realpath <path>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "realpath ./README.md"
+note_ru = "Абсолютный путь"
+note_en = "Absolute path"
+
+[[utilities]]
+name = "basename"
+category = "files"
+summary_ru = "Получить имя файла из пути"
+summary_en = "Get filename from path"
+usage = ["basename <path>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "basename /etc/hosts"
+note_ru = "Имя файла"
+note_en = "Filename"
+
+[[utilities]]
+name = "dirname"
+category = "files"
+summary_ru = "Получить каталог из пути"
+summary_en = "Get directory from path"
+usage = ["dirname <path>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "dirname /etc/hosts"
+note_ru = "Каталог"
+note_en = "Directory"
+
+[[utilities]]
+name = "head"
+category = "text"
+summary_ru = "Показать начало файла"
+summary_en = "Show file head"
+usage = ["head -n 20 <file>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "head -n 5 /etc/passwd"
+note_ru = "Первые 5 строк"
+note_en = "First 5 lines"
+
+[[utilities]]
+name = "tail"
+category = "text"
+summary_ru = "Показать конец файла"
+summary_en = "Show file tail"
+usage = ["tail -n 20 <file>", "tail -f <file>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "tail -f /var/log/syslog"
+note_ru = "Следить за логом"
+note_en = "Follow log"
+
+[[utilities]]
+name = "wc"
+category = "text"
+summary_ru = "Посчитать строки/слова/байты"
+summary_en = "Count lines/words/bytes"
+usage = ["wc -l <file>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "wc -l *.rs"
+note_ru = "Количество строк"
+note_en = "Line count"
+
+[[utilities]]
+name = "cut"
+category = "text"
+summary_ru = "Вырезать колонки"
+summary_en = "Cut columns/fields"
+usage = ["cut -d: -f1 /etc/passwd"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "cut -d: -f1 /etc/passwd"
+note_ru = "Имена пользователей"
+note_en = "User names"
+
+[[utilities]]
+name = "sort"
+category = "text"
+summary_ru = "Сортировать строки"
+summary_en = "Sort lines"
+usage = ["sort <file>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sort -u names.txt"
+note_ru = "Сортировка и уникальные"
+note_en = "Sort unique"
+
+[[utilities]]
+name = "uniq"
+category = "text"
+summary_ru = "Убрать повторяющиеся строки"
+summary_en = "Filter duplicate lines"
+usage = ["sort file | uniq -c"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sort file | uniq -c"
+note_ru = "Подсчёт повторов"
+note_en = "Count duplicates"
+
+[[utilities]]
+name = "tr"
+category = "text"
+summary_ru = "Заменить/удалить символы"
+summary_en = "Translate characters"
+usage = ["tr a-z A-Z"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "echo hi | tr a-z A-Z"
+note_ru = "В верхний регистр"
+note_en = "Uppercase"
+
+[[utilities]]
+name = "diff"
+category = "text"
+summary_ru = "Сравнить файлы"
+summary_en = "Compare files"
+usage = ["diff -u a b"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "diff -u old.txt new.txt"
+note_ru = "Показать различия"
+note_en = "Show diff"
+
+[[utilities]]
+name = "tee"
+category = "text"
+summary_ru = "Писать в файл и stdout"
+summary_en = "Write to file and stdout"
+usage = ["echo hi | tee file.txt"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "ls | tee list.txt"
+note_ru = "Сохранить вывод"
+note_en = "Save output"
+
+[[utilities]]
+name = "nano"
+category = "text"
+summary_ru = "Простой терминальный редактор"
+summary_en = "Simple terminal editor"
+usage = ["nano <file>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "nano ~/.bashrc"
+note_ru = "Редактировать файл"
+note_en = "Edit file"
+[[utilities]]
+name = "gzip"
+category = "archive"
+summary_ru = "Сжать файл gzip"
+summary_en = "Compress with gzip"
+usage = ["gzip <file>", "gzip -d <file.gz>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "gzip big.log"
+note_ru = "Сжать файл"
+note_en = "Compress file"
+
+[[utilities]]
+name = "gunzip"
+category = "archive"
+summary_ru = "Распаковать gzip"
+summary_en = "Decompress gzip"
+usage = ["gunzip <file.gz>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "gunzip big.log.gz"
+note_ru = "Распаковать"
+note_en = "Decompress"
+
+[[utilities]]
+name = "bzip2"
+category = "archive"
+summary_ru = "Сжать файл bzip2"
+summary_en = "Compress with bzip2"
+usage = ["bzip2 <file>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "bzip2 big.log"
+note_ru = "Сжать файл"
+note_en = "Compress file"
+
+[[utilities]]
+name = "xz"
+category = "archive"
+summary_ru = "Сжать файл xz"
+summary_en = "Compress with xz"
+usage = ["xz <file>", "xz -d <file.xz>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "xz -T0 big.tar"
+note_ru = "Сжать многопоточно"
+note_en = "Compress multithreaded"
+
+[[utilities]]
+name = "zip"
+category = "archive"
+summary_ru = "Создать zip-архив"
+summary_en = "Create zip archive"
+usage = ["zip -r out.zip <dir>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "zip -r site.zip site/"
+note_ru = "Упаковать папку"
+note_en = "Zip folder"
+
+[[utilities]]
+name = "unzip"
+category = "archive"
+summary_ru = "Распаковать zip-архив"
+summary_en = "Extract zip archive"
+usage = ["unzip file.zip -d <dir>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "unzip archive.zip"
+note_ru = "Распаковать"
+note_en = "Extract"
+
+[[utilities]]
+name = "zstd"
+category = "archive"
+summary_ru = "Быстрое сжатие zstd"
+summary_en = "Fast zstd compression"
+usage = ["zstd <file>", "unzstd <file.zst>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "zstd -T0 dump.sql"
+note_ru = "Сжать быстро"
+note_en = "Compress fast"
+
+[[utilities]]
+name = "scp"
+category = "archive"
+summary_ru = "Копировать файлы по SSH"
+summary_en = "Copy files over SSH"
+usage = ["scp file user@host:/path"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["ssh", "rsync"]
+[[utilities.examples]]
+cmd = "scp ./app user@server:/opt/"
+note_ru = "Скопировать на сервер"
+note_en = "Copy to server"
+
+[[utilities]]
+name = "htop"
+category = "process"
+summary_ru = "Интерактивный монитор процессов"
+summary_en = "Interactive process monitor"
+usage = ["htop"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = []
+[[utilities.examples]]
+cmd = "htop"
+note_ru = "Открыть монитор"
+note_en = "Open monitor"
+
+[[utilities]]
+name = "kill"
+category = "process"
+summary_ru = "Отправить сигнал процессу"
+summary_en = "Send signal to process"
+usage = ["kill <pid>", "kill -9 <pid>"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "kill -TERM 1234"
+note_ru = "Корректно завершить"
+note_en = "Terminate gracefully"
+
+[[utilities]]
+name = "pkill"
+category = "process"
+summary_ru = "Завершить процессы по имени"
+summary_en = "Kill processes by name"
+usage = ["pkill <name>"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "pkill firefox"
+note_ru = "Завершить firefox"
+note_en = "Kill firefox"
+
+[[utilities]]
+name = "pgrep"
+category = "process"
+summary_ru = "Найти PID по имени"
+summary_en = "Find PID by name"
+usage = ["pgrep -a <name>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "pgrep -a ssh"
+note_ru = "Найти ssh процессы"
+note_en = "Find ssh processes"
+
+[[utilities]]
+name = "free"
+category = "process"
+summary_ru = "Показать использование памяти"
+summary_en = "Show memory usage"
+usage = ["free -h"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "free -h"
+note_ru = "Память в человекочитаемом виде"
+note_en = "Human-readable memory"
+
+[[utilities]]
+name = "uptime"
+category = "process"
+summary_ru = "Показать аптайм и нагрузку"
+summary_en = "Show uptime and load"
+usage = ["uptime"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "uptime -p"
+note_ru = "Красивый аптайм"
+note_en = "Pretty uptime"
+
+[[utilities]]
+name = "vmstat"
+category = "process"
+summary_ru = "Статистика памяти/CPU/IO"
+summary_en = "Memory/CPU/IO stats"
+usage = ["vmstat 1 5"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "vmstat 1 5"
+note_ru = "5 замеров"
+note_en = "5 samples"
+
+[[utilities]]
+name = "lsof"
+category = "process"
+summary_ru = "Показать открытые файлы/порты"
+summary_en = "List open files/ports"
+usage = ["lsof -i :8080"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = []
+[[utilities.examples]]
+cmd = "lsof -i :3000"
+note_ru = "Кто слушает порт"
+note_en = "Who listens on port"
+
+[[utilities]]
+name = "dig"
+category = "network"
+summary_ru = "DNS-запросы"
+summary_en = "DNS lookup"
+usage = ["dig example.com", "dig +short example.com"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "dig +short example.com"
+note_ru = "Только IP"
+note_en = "Only IP"
+
+[[utilities]]
+name = "nslookup"
+category = "network"
+summary_ru = "DNS-запрос (простой)"
+summary_en = "Simple DNS lookup"
+usage = ["nslookup example.com"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "nslookup example.com"
+note_ru = "Узнать адрес"
+note_en = "Resolve host"
+
+[[utilities]]
+name = "traceroute"
+category = "network"
+summary_ru = "Трассировка маршрута"
+summary_en = "Trace route"
+usage = ["traceroute example.com"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = []
+[[utilities.examples]]
+cmd = "traceroute 1.1.1.1"
+note_ru = "Путь пакетов"
+note_en = "Packet path"
+
+[[utilities]]
+name = "netstat"
+category = "network"
+summary_ru = "Сетевые соединения (legacy)"
+summary_en = "Network connections (legacy)"
+usage = ["netstat -tulpn"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "netstat -tulpn"
+note_ru = "Слушающие порты"
+note_en = "Listening ports"
+
+[[utilities]]
+name = "nmap"
+category = "network"
+summary_ru = "Сканер сети/портов"
+summary_en = "Network/port scanner"
+usage = ["nmap <host>"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = []
+[[utilities.examples]]
+cmd = "nmap -p 22,80 localhost"
+note_ru = "Проверить порты"
+note_en = "Check ports"
+
+[[utilities]]
+name = "hostname"
+category = "network"
+summary_ru = "Показать/задать имя хоста"
+summary_en = "Show/set hostname"
+usage = ["hostname", "hostname -I"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "hostname -I"
+note_ru = "Показать IP"
+note_en = "Show IP"
+
+[[utilities]]
+name = "nmcli"
+category = "network"
+summary_ru = "Управление NetworkManager"
+summary_en = "Manage NetworkManager"
+usage = ["nmcli device status", "nmcli dev wifi list"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "nmcli device status"
+note_ru = "Состояние сетевых устройств"
+note_en = "Device status"
+
+[[utilities]]
+name = "ufw"
+category = "network"
+summary_ru = "Простой firewall Ubuntu/Debian"
+summary_en = "Simple firewall for Ubuntu/Debian"
+usage = ["sudo ufw status", "sudo ufw allow 22/tcp"]
+danger = "danger"
+os = ["linux"]
+see_also = ["iptables"]
+[[utilities.examples]]
+cmd = "sudo ufw status verbose"
+note_ru = "Статус firewall"
+note_en = "Firewall status"
+
+[[utilities]]
+name = "fdisk"
+category = "disks"
+summary_ru = "Разметка дисков (MBR/GPT)"
+summary_en = "Disk partitioning tool"
+usage = ["sudo fdisk -l"]
+danger = "danger"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sudo fdisk -l"
+note_ru = "Список дисков"
+note_en = "List disks"
+
+[[utilities]]
+name = "parted"
+category = "disks"
+summary_ru = "Разметка дисков"
+summary_en = "Partition editor"
+usage = ["sudo parted -l"]
+danger = "danger"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sudo parted -l"
+note_ru = "Список разделов"
+note_en = "List partitions"
+
+[[utilities]]
+name = "blkid"
+category = "disks"
+summary_ru = "Показать UUID/типы ФС"
+summary_en = "Show UUID/filesystem types"
+usage = ["sudo blkid"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "blkid"
+note_ru = "UUID разделов"
+note_en = "Partition UUIDs"
+
+[[utilities]]
+name = "mkfs.ext4"
+category = "disks"
+summary_ru = "Создать файловую систему ext4"
+summary_en = "Create ext4 filesystem"
+usage = ["sudo mkfs.ext4 /dev/sdX1"]
+danger = "danger"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sudo mkfs.ext4 -L DATA /dev/sdX1"
+note_ru = "Форматировать раздел"
+note_en = "Format partition"
+
+[[utilities]]
+name = "fsck"
+category = "disks"
+summary_ru = "Проверить файловую систему"
+summary_en = "Check filesystem"
+usage = ["sudo fsck /dev/sdX1"]
+danger = "danger"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sudo fsck -n /dev/sdX1"
+note_ru = "Проверка без изменений"
+note_en = "Check without changes"
+
+[[utilities]]
+name = "dd"
+category = "disks"
+summary_ru = "Побайтовое копирование"
+summary_en = "Low-level copy"
+usage = ["sudo dd if=<src> of=<dst> bs=4M status=progress"]
+danger = "danger"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sudo dd if=image.iso of=/dev/sdX bs=4M status=progress"
+note_ru = "Записать образ"
+note_en = "Write image"
+
+[[utilities]]
+name = "ncdu"
+category = "disks"
+summary_ru = "Интерактивный анализ размера папок"
+summary_en = "Interactive disk usage viewer"
+usage = ["ncdu /"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = ["du"]
+[[utilities.examples]]
+cmd = "ncdu ~"
+note_ru = "Анализ домашней папки"
+note_en = "Analyze home dir"
+
+[[utilities]]
+name = "sync"
+category = "disks"
+summary_ru = "Сбросить буферы записи на диск"
+summary_en = "Flush filesystem buffers"
+usage = ["sync"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = []
+[[utilities.examples]]
+cmd = "sync"
+note_ru = "Сбросить буферы"
+note_en = "Flush buffers"
+[[utilities]]
+name = "usermod"
+category = "users"
+summary_ru = "Изменить пользователя"
+summary_en = "Modify user account"
+usage = ["sudo usermod -aG <group> <user>"]
+danger = "caution"
+os = ["linux"]
+see_also = ["adduser"]
+[[utilities.examples]]
+cmd = "sudo usermod -aG sudo deb"
+note_ru = "Добавить в группу sudo"
+note_en = "Add to sudo group"
+
+[[utilities]]
+name = "userdel"
+category = "users"
+summary_ru = "Удалить пользователя"
+summary_en = "Delete user"
+usage = ["sudo userdel -r <user>"]
+danger = "danger"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sudo userdel -r olduser"
+note_ru = "Удалить с домашней папкой"
+note_en = "Delete with home dir"
+
+[[utilities]]
+name = "groupadd"
+category = "users"
+summary_ru = "Создать группу"
+summary_en = "Create group"
+usage = ["sudo groupadd <group>"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sudo groupadd devs"
+note_ru = "Создать группу"
+note_en = "Create group"
+
+[[utilities]]
+name = "groups"
+category = "users"
+summary_ru = "Показать группы пользователя"
+summary_en = "Show user groups"
+usage = ["groups", "groups <user>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "groups $USER"
+note_ru = "Мои группы"
+note_en = "My groups"
+
+[[utilities]]
+name = "id"
+category = "users"
+summary_ru = "Показать UID/GID/группы"
+summary_en = "Show UID/GID/groups"
+usage = ["id", "id <user>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "id $USER"
+note_ru = "Мой идентификатор"
+note_en = "My identity"
+
+[[utilities]]
+name = "whoami"
+category = "users"
+summary_ru = "Показать текущего пользователя"
+summary_en = "Show current user"
+usage = ["whoami"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "whoami"
+note_ru = "Текущий пользователь"
+note_en = "Current user"
+
+[[utilities]]
+name = "su"
+category = "users"
+summary_ru = "Переключить пользователя"
+summary_en = "Switch user"
+usage = ["su - <user>"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = ["sudo"]
+[[utilities.examples]]
+cmd = "su - root"
+note_ru = "Перейти в root"
+note_en = "Switch to root"
+
+[[utilities]]
+name = "visudo"
+category = "users"
+summary_ru = "Безопасно редактировать sudoers"
+summary_en = "Safely edit sudoers"
+usage = ["sudo visudo"]
+danger = "danger"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sudo visudo"
+note_ru = "Редактировать sudoers"
+note_en = "Edit sudoers"
+
+[[utilities]]
+name = "lsusb"
+category = "hardware"
+summary_ru = "Показать USB-устройства"
+summary_en = "List USB devices"
+usage = ["lsusb"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "lsusb -t"
+note_ru = "Дерево USB"
+note_en = "USB tree"
+
+[[utilities]]
+name = "lspci"
+category = "hardware"
+summary_ru = "Показать PCI-устройства"
+summary_en = "List PCI devices"
+usage = ["lspci"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "lspci -nn"
+note_ru = "PCI с ID"
+note_en = "PCI with IDs"
+
+[[utilities]]
+name = "inxi"
+category = "hardware"
+summary_ru = "Сводка о системе"
+summary_en = "System summary"
+usage = ["inxi -Faz"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "inxi -b"
+note_ru = "Краткая сводка"
+note_en = "Brief summary"
+
+[[utilities]]
+name = "hwinfo"
+category = "hardware"
+summary_ru = "Подробная информация о железе"
+summary_en = "Detailed hardware info"
+usage = ["hwinfo --short"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "hwinfo --short"
+note_ru = "Кратко о железе"
+note_en = "Short hardware info"
+
+[[utilities]]
+name = "dmidecode"
+category = "hardware"
+summary_ru = "Данные DMI/SMBIOS"
+summary_en = "DMI/SMBIOS info"
+usage = ["sudo dmidecode -t system"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sudo dmidecode -t memory"
+note_ru = "Информация о памяти"
+note_en = "Memory info"
+
+[[utilities]]
+name = "sensors"
+category = "hardware"
+summary_ru = "Показать температуры/датчики"
+summary_en = "Show temperatures/sensors"
+usage = ["sensors"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sensors"
+note_ru = "Температуры"
+note_en = "Temperatures"
+
+[[utilities]]
+name = "bash"
+category = "shell"
+summary_ru = "Оболочка Bash"
+summary_en = "Bash shell"
+usage = ["bash script.sh"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "bash -n script.sh"
+note_ru = "Проверить синтаксис"
+note_en = "Syntax check"
+
+[[utilities]]
+name = "zsh"
+category = "shell"
+summary_ru = "Оболочка Zsh"
+summary_en = "Zsh shell"
+usage = ["zsh"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "zsh --version"
+note_ru = "Версия zsh"
+note_en = "Zsh version"
+
+[[utilities]]
+name = "env"
+category = "shell"
+summary_ru = "Показать переменные окружения"
+summary_en = "Show environment variables"
+usage = ["env"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "env | grep PATH"
+note_ru = "Найти PATH"
+note_en = "Find PATH"
+
+[[utilities]]
+name = "export"
+category = "shell"
+summary_ru = "Установить переменную окружения"
+summary_en = "Export environment variable"
+usage = ["export NAME=value"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "export EDITOR=nano"
+note_ru = "Задать редактор"
+note_en = "Set editor"
+
+[[utilities]]
+name = "alias"
+category = "shell"
+summary_ru = "Создать alias команды"
+summary_en = "Create command alias"
+usage = ["alias ll='ls -lah'"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "alias ll='ls -lah'"
+note_ru = "Удобный alias"
+note_en = "Handy alias"
+
+[[utilities]]
+name = "history"
+category = "shell"
+summary_ru = "История команд"
+summary_en = "Command history"
+usage = ["history | tail"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "history | grep ssh"
+note_ru = "Найти команду в истории"
+note_en = "Find command in history"
+
+[[utilities]]
+name = "which"
+category = "shell"
+summary_ru = "Показать путь к команде"
+summary_en = "Show command path"
+usage = ["which <cmd>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "which python3"
+note_ru = "Путь к python3"
+note_en = "Path to python3"
+
+[[utilities]]
+name = "gh"
+category = "vcs"
+summary_ru = "GitHub CLI"
+summary_en = "GitHub CLI"
+usage = ["gh auth login", "gh pr list"]
+danger = "caution"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "gh repo clone owner/repo"
+note_ru = "Клонировать репозиторий"
+note_en = "Clone repo"
+
+[[utilities]]
+name = "tig"
+category = "vcs"
+summary_ru = "TUI для Git"
+summary_en = "Text-mode interface for Git"
+usage = ["tig"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = []
+[[utilities.examples]]
+cmd = "tig status"
+note_ru = "Статус в TUI"
+note_en = "TUI status"
+
+[[utilities]]
+name = "gcc"
+category = "dev"
+summary_ru = "Компилятор C/C++ (GNU)"
+summary_en = "GNU C/C++ compiler"
+usage = ["gcc main.c -o app"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = []
+[[utilities.examples]]
+cmd = "gcc -Wall main.c -o app"
+note_ru = "Собрать с предупреждениями"
+note_en = "Build with warnings"
+
+[[utilities]]
+name = "gdb"
+category = "dev"
+summary_ru = "Отладчик GNU"
+summary_en = "GNU debugger"
+usage = ["gdb ./app"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = []
+[[utilities.examples]]
+cmd = "gdb -q ./app"
+note_ru = "Запустить отладчик"
+note_en = "Start debugger"
+
+[[utilities]]
+name = "cmake"
+category = "dev"
+summary_ru = "Система сборки C/C++"
+summary_en = "C/C++ build system"
+usage = ["cmake -S . -B build", "cmake --build build"]
+danger = "safe"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "cmake --build build -j"
+note_ru = "Собрать проект"
+note_en = "Build project"
+
+[[utilities]]
+name = "cargo"
+category = "dev"
+summary_ru = "Менеджер пакетов/сборки Rust"
+summary_en = "Rust package/build tool"
+usage = ["cargo build", "cargo test"]
+danger = "safe"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "cargo run -- --help"
+note_ru = "Запустить проект"
+note_en = "Run project"
+
+[[utilities]]
+name = "node"
+category = "dev"
+summary_ru = "Запуск JavaScript (Node.js)"
+summary_en = "Run JavaScript (Node.js)"
+usage = ["node app.js"]
+danger = "safe"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "node -v"
+note_ru = "Версия Node.js"
+note_en = "Node.js version"
+
+[[utilities]]
+name = "npm"
+category = "dev"
+summary_ru = "Менеджер пакетов Node.js"
+summary_en = "Node.js package manager"
+usage = ["npm install", "npm run dev"]
+danger = "caution"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "npm init -y"
+note_ru = "Инициализировать проект"
+note_en = "Init project"
+
+[[utilities]]
+name = "pip"
+category = "dev"
+summary_ru = "Менеджер пакетов Python"
+summary_en = "Python package manager"
+usage = ["pip install <pkg>", "pip list"]
+danger = "caution"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "python3 -m pip install -U pip"
+note_ru = "Обновить pip"
+note_en = "Upgrade pip"
+
+[[utilities]]
+name = "go"
+category = "dev"
+summary_ru = "Инструмент Go"
+summary_en = "Go toolchain"
+usage = ["go build", "go test ./..."]
+danger = "safe"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "go run ."
+note_ru = "Запустить Go-проект"
+note_en = "Run Go project"
+
+[[utilities]]
+name = "podman"
+category = "containers"
+summary_ru = "Контейнеры без демона (Docker-совместимо)"
+summary_en = "Daemonless containers (Docker-compatible)"
+usage = ["podman run --rm hello-world", "podman ps"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "podman images"
+note_ru = "Список образов"
+note_en = "List images"
+
+[[utilities]]
+name = "docker-compose"
+category = "containers"
+summary_ru = "Запуск multi-container приложений"
+summary_en = "Run multi-container apps"
+usage = ["docker compose up -d", "docker compose logs -f"]
+danger = "caution"
+os = ["linux", "macos", "windows"]
+see_also = ["docker"]
+[[utilities.examples]]
+cmd = "docker compose down"
+note_ru = "Остановить стек"
+note_en = "Stop stack"
+
+[[utilities]]
+name = "kubectl"
+category = "containers"
+summary_ru = "Управление Kubernetes"
+summary_en = "Manage Kubernetes"
+usage = ["kubectl get pods", "kubectl apply -f file.yaml"]
+danger = "caution"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "kubectl get nodes"
+note_ru = "Список нод"
+note_en = "List nodes"
+
+[[utilities]]
+name = "openssl"
+category = "security"
+summary_ru = "Криптография и TLS утилиты"
+summary_en = "Crypto and TLS toolkit"
+usage = ["openssl version", "openssl rand -hex 16"]
+danger = "caution"
+os = ["linux", "macos"]
+see_also = []
+[[utilities.examples]]
+cmd = "openssl s_client -connect example.com:443"
+note_ru = "Проверить TLS"
+note_en = "Check TLS"
+
+[[utilities]]
+name = "ssh-keygen"
+category = "security"
+summary_ru = "Создать SSH-ключи"
+summary_en = "Generate SSH keys"
+usage = ["ssh-keygen -t ed25519"]
+danger = "safe"
+os = ["linux", "macos", "windows"]
+see_also = ["ssh"]
+[[utilities.examples]]
+cmd = "ssh-keygen -t ed25519 -C you@example.com"
+note_ru = "Создать ключ"
+note_en = "Create key"
+
+[[utilities]]
+name = "sha256sum"
+category = "security"
+summary_ru = "Посчитать SHA-256 хэш"
+summary_en = "Compute SHA-256 hash"
+usage = ["sha256sum <file>"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sha256sum image.iso"
+note_ru = "Проверить контрольную сумму"
+note_en = "Verify checksum"
+
+[[utilities]]
+name = "fail2ban-client"
+category = "security"
+summary_ru = "Управление fail2ban"
+summary_en = "Manage fail2ban"
+usage = ["sudo fail2ban-client status"]
+danger = "caution"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "sudo fail2ban-client status sshd"
+note_ru = "Статус jail sshd"
+note_en = "sshd jail status"
+
+[[utilities]]
+name = "vlc"
+category = "media"
+summary_ru = "Медиаплеер VLC"
+summary_en = "VLC media player"
+usage = ["vlc <file>"]
+danger = "safe"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "cvlc --version"
+note_ru = "Версия VLC"
+note_en = "VLC version"
+
+[[utilities]]
+name = "mpv"
+category = "media"
+summary_ru = "Лёгкий медиаплеер"
+summary_en = "Lightweight media player"
+usage = ["mpv <file>"]
+danger = "safe"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "mpv --no-video audio.mp3"
+note_ru = "Проиграть аудио"
+note_en = "Play audio"
+
+[[utilities]]
+name = "convert"
+category = "media"
+summary_ru = "Конвертация изображений (ImageMagick)"
+summary_en = "Image conversion (ImageMagick)"
+usage = ["convert in.png out.jpg"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = []
+[[utilities.examples]]
+cmd = "convert in.png -resize 50% out.png"
+note_ru = "Изменить размер"
+note_en = "Resize image"
+
+[[utilities]]
+name = "yt-dlp"
+category = "media"
+summary_ru = "Скачать видео/аудио"
+summary_en = "Download video/audio"
+usage = ["yt-dlp <url>"]
+danger = "caution"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "yt-dlp -f bestaudio <url>"
+note_ru = "Скачать аудио"
+note_en = "Download audio"
+
+[[utilities]]
+name = "psql"
+category = "database"
+summary_ru = "Клиент PostgreSQL"
+summary_en = "PostgreSQL client"
+usage = ["psql -h host -U user db"]
+danger = "safe"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "psql -l"
+note_ru = "Список баз"
+note_en = "List databases"
+
+[[utilities]]
+name = "mysql"
+category = "database"
+summary_ru = "Клиент MySQL/MariaDB"
+summary_en = "MySQL/MariaDB client"
+usage = ["mysql -u user -p db"]
+danger = "safe"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "mysql -e 'SHOW DATABASES;'"
+note_ru = "Список баз"
+note_en = "List databases"
+
+[[utilities]]
+name = "redis-cli"
+category = "database"
+summary_ru = "Клиент Redis"
+summary_en = "Redis client"
+usage = ["redis-cli ping", "redis-cli get <key>"]
+danger = "safe"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "redis-cli ping"
+note_ru = "Проверить Redis"
+note_en = "Check Redis"
+
+[[utilities]]
+name = "mongosh"
+category = "database"
+summary_ru = "Клиент MongoDB"
+summary_en = "MongoDB shell"
+usage = ["mongosh <uri>"]
+danger = "safe"
+os = ["linux", "macos", "windows"]
+see_also = []
+[[utilities.examples]]
+cmd = "mongosh --eval 'db.stats()'"
+note_ru = "Статистика БД"
+note_en = "DB stats"
+
+[[utilities]]
+name = "screen"
+category = "terminal"
+summary_ru = "Терминальный мультиплексор screen"
+summary_en = "Screen terminal multiplexer"
+usage = ["screen -S name", "screen -ls"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = []
+[[utilities.examples]]
+cmd = "screen -ls"
+note_ru = "Список сессий"
+note_en = "List sessions"
+
+[[utilities]]
+name = "zellij"
+category = "terminal"
+summary_ru = "Современный терминальный мультиплексор"
+summary_en = "Modern terminal multiplexer"
+usage = ["zellij"]
+danger = "safe"
+os = ["linux", "macos"]
+see_also = []
+[[utilities.examples]]
+cmd = "zellij ls"
+note_ru = "Список сессий"
+note_en = "List sessions"
+
+[[utilities]]
+name = "byobu"
+category = "terminal"
+summary_ru = "Обёртка над tmux/screen"
+summary_en = "Wrapper around tmux/screen"
+usage = ["byobu"]
+danger = "safe"
+os = ["linux"]
+see_also = []
+[[utilities.examples]]
+cmd = "byobu-enable"
+note_ru = "Включить byobu"
+note_en = "Enable byobu"

@@ -55,7 +55,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         .constraints([
             Constraint::Length(3),
             Constraint::Min(10),
-            Constraint::Length(2),
+            Constraint::Length(3),
         ])
         .split(f.area());
 
@@ -65,47 +65,47 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         (Some(d), None) => d.clone(),
         _ => format!("{:?}", state.sys.os),
     };
-    let title = pick(
+    let tagline = pick(
         ctx.lang,
-        " ЛАПА — терминальный помощник ",
-        " LAPA — terminal helper ",
+        "терминальный помощник · школа Лапы",
+        "terminal helper · Lapa school",
     );
     let spin = spinner(state.tick);
-    let paw_trail = match state.tick % 8 {
-        0 => " 🐾  ·    ",
-        1 => "  🐾 ·    ",
-        2 => "   🐾·    ",
-        3 => "    ·🐾   ",
-        4 => "    · 🐾  ",
-        5 => "    ·  🐾 ",
-        6 => "   ·   🐾 ",
-        _ => "  ·    🐾 ",
-    };
-    let header = Paragraph::new(Line::from(vec![
+    let header_block = Block::default()
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(Style::default().fg(accent_pulse(state.tick)));
+    let header_inner = header_block.inner(outer[0]);
+    f.render_widget(header_block, outer[0]);
+    let header_cols = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([Constraint::Min(20), Constraint::Length(46)])
+        .split(header_inner);
+    let left = Line::from(vec![
         Span::styled(
-            format!(" {spin}"),
+            format!(" {spin} "),
             Style::default().fg(accent2_pulse(state.tick)).bold(),
         ),
-        Span::styled(title, Style::default().fg(accent_pulse(state.tick)).bold()),
-        Span::styled("  ", Style::default()),
+        Span::styled("ЛАПА", Style::default().fg(accent_pulse(state.tick)).bold()),
+        Span::styled(" ✦ ", Style::default().fg(accent2_pulse(state.tick))),
+        Span::styled(tagline, Style::default().fg(dim())),
+    ]);
+    let right = Line::from(vec![
         Span::styled(subtitle, Style::default().fg(dim())),
         Span::styled(
-            format!("  v{}", env!("CARGO_PKG_VERSION")),
-            Style::default().fg(dim()),
+            format!("  v{} ", env!("CARGO_PKG_VERSION")),
+            Style::default().fg(Color::Rgb(110, 115, 135)),
         ),
-        Span::styled(paw_trail, Style::default().fg(accent2_pulse(state.tick))),
-    ]))
-    .block(
-        Block::default()
-            .borders(Borders::ALL)
-            .border_type(BorderType::Rounded)
-            .border_style(Style::default().fg(accent_pulse(state.tick))),
+    ]);
+    f.render_widget(Paragraph::new(left), header_cols[0]);
+    f.render_widget(
+        Paragraph::new(right).alignment(Alignment::Right),
+        header_cols[1],
     );
-    f.render_widget(header, outer[0]);
 
     let main = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Min(44), Constraint::Length(36)])
+        .constraints([Constraint::Min(44), Constraint::Length(38)])
         .split(outer[1]);
 
     let mood = match state.screen {
@@ -115,11 +115,11 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         Screen::Guides => Mood::Think,
         Screen::Settings => Mood::Ok,
     };
-    let mascot_art = mood.frame(state.tick / 6).trim_matches('\n');
     let voice_line = voice::line(ctx.lang, mood);
+    let art = crate::lapa::mascot::rows();
     let mut mascot_lines: Vec<Line> = Vec::new();
     let spark_top = format!(
-        "  {}    {}    {}    {}",
+        " {}    {}    {}    {}",
         sparkle(state.tick, 0),
         sparkle(state.tick, 1),
         sparkle(state.tick, 2),
@@ -129,18 +129,26 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         spark_top,
         Style::default().fg(accent_pulse(state.tick)),
     )));
-    for (i, line) in mascot_art.lines().enumerate() {
-        let c = if i % 3 == 0 {
-            accent2_pulse(state.tick)
-        } else if i % 3 == 1 {
-            accent2()
-        } else {
-            Color::Rgb(110, 210, 180)
-        };
-        mascot_lines.push(Line::from(Span::styled(
-            format!(" {}", line),
-            Style::default().fg(c),
-        )));
+    for row in art.iter() {
+        let mut spans: Vec<Span> = Vec::new();
+        let mut buf = String::new();
+        let mut cur: Option<(u8, u8, u8)> = None;
+        for cell in row {
+            if Some(cell.fg) != cur && !buf.is_empty() {
+                let (r, g, b) = cur.unwrap_or((255, 255, 255));
+                spans.push(Span::styled(
+                    std::mem::take(&mut buf),
+                    Style::default().fg(Color::Rgb(r, g, b)),
+                ));
+            }
+            cur = Some(cell.fg);
+            buf.push(cell.ch);
+        }
+        if !buf.is_empty() {
+            let (r, g, b) = cur.unwrap_or((255, 255, 255));
+            spans.push(Span::styled(buf, Style::default().fg(Color::Rgb(r, g, b))));
+        }
+        mascot_lines.push(Line::from(spans));
     }
     mascot_lines.push(Line::from(Span::styled(
         format!(
@@ -152,6 +160,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         ),
         Style::default().fg(accent_pulse(state.tick)),
     )));
+    mascot_lines.push(Line::from(""));
     let shown = {
         let full = voice_line.chars().count();
         let visible = ((state.tick / 2) % (full + 18)).min(full);
@@ -192,78 +201,97 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         Screen::Home => {
             let items = [
                 (
-                    "doctor",
                     pick(ctx.lang, "Доктор системы", "System doctor"),
                     pick(
                         ctx.lang,
                         "проверить здоровье системы",
                         "check system health",
                     ),
+                    "◈",
                 ),
                 (
-                    "catalog",
                     pick(ctx.lang, "Каталог утилит", "Utility catalog"),
                     pick(
                         ctx.lang,
                         "найти и понять команды",
                         "find and understand commands",
                     ),
+                    "❯",
                 ),
                 (
-                    "guides",
                     pick(ctx.lang, "Гайды", "Guides"),
                     pick(ctx.lang, "пошаговые действия", "step-by-step actions"),
+                    "✎",
                 ),
                 (
-                    "settings",
                     pick(ctx.lang, "Настройки", "Settings"),
                     pick(ctx.lang, "язык и поведение", "language and behavior"),
+                    "⚙",
                 ),
                 (
-                    "scan",
                     pick(ctx.lang, "Скан системы", "Scan system"),
                     pick(
                         ctx.lang,
                         "обновить каталог установленного",
                         "refresh installed tools",
                     ),
+                    "◎",
                 ),
                 (
-                    "exit",
                     pick(ctx.lang, "Выход", "Exit"),
                     pick(ctx.lang, "пока!", "bye!"),
+                    "⏻",
                 ),
             ];
             let selected = state.menu_idx % items.len();
-            let lines: Vec<ListItem> = items
-                .iter()
-                .enumerate()
-                .map(|(i, (key, label, desc))| {
-                    let is_sel = i == selected;
-                    let pointer = if is_sel { "▸ " } else { "  " };
-                    let style = if is_sel {
-                        Style::default().fg(accent()).bold()
-                    } else {
-                        Style::default().fg(Color::White)
-                    };
-                    let desc_style = if is_sel {
-                        Style::default().fg(dim())
-                    } else {
-                        Style::default().fg(Color::Rgb(95, 100, 115))
-                    };
-                    ListItem::new(Line::from(vec![
-                        Span::styled(pointer, Style::default().fg(accent())),
-                        Span::styled(format!("{:<10}", key), Style::default().fg(dim())),
-                        Span::styled(format!("{label}  "), style),
-                        Span::styled(*desc, desc_style),
-                    ]))
-                })
-                .collect();
+            let inner_h = content_area.height.saturating_sub(2) as usize;
+            let needed = items.len() * 3;
+            let top_pad = inner_h.saturating_sub(needed) / 2;
+            let mut lines: Vec<ListItem> = Vec::new();
+            for _ in 0..top_pad {
+                lines.push(ListItem::new(Line::from("")));
+            }
+            for (i, (label, desc, icon)) in items.iter().enumerate() {
+                let is_sel = i == selected;
+                let bar = if is_sel { "▌" } else { " " };
+                let title_style = if is_sel {
+                    Style::default().fg(accent()).bold()
+                } else {
+                    Style::default().fg(Color::White)
+                };
+                let icon_style = if is_sel {
+                    Style::default().fg(accent2()).bold()
+                } else {
+                    Style::default().fg(dim())
+                };
+                let row = Line::from(vec![
+                    Span::styled(format!("  {bar} "), Style::default().fg(accent())),
+                    Span::styled(format!("{icon} "), icon_style),
+                    Span::styled(label.to_string(), title_style),
+                ]);
+                lines.push(ListItem::new(row).style(if is_sel {
+                    Style::default().bg(Color::Rgb(40, 44, 54))
+                } else {
+                    Style::default()
+                }));
+                lines.push(ListItem::new(Line::from(vec![
+                    Span::styled("     ", Style::default()),
+                    Span::styled(
+                        desc.to_string(),
+                        if is_sel {
+                            Style::default().fg(dim())
+                        } else {
+                            Style::default().fg(Color::Rgb(90, 95, 110))
+                        },
+                    ),
+                ])));
+                lines.push(ListItem::new(Line::from("")));
+            }
             let list = List::new(lines).block(
                 Block::default()
                     .borders(Borders::ALL)
                     .border_type(BorderType::Rounded)
-                    .border_style(Style::default().fg(accent()))
+                    .border_style(Style::default().fg(accent_pulse(state.tick)))
                     .title(Span::styled(
                         pick(ctx.lang, " Главное меню ", " Main menu "),
                         Style::default().fg(accent()).bold(),
@@ -271,8 +299,8 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
                     .title_bottom(Span::styled(
                         pick(
                             ctx.lang,
-                            " выбери пункт и нажми Enter ",
-                            " pick an item and press Enter ",
+                            " ↑↓ выбрать · Enter открыть ",
+                            " ↑↓ choose · Enter open ",
                         ),
                         Style::default().fg(dim()),
                     )),

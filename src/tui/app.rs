@@ -1,1 +1,120 @@
-//! TODO module stub
+use crate::app::AppContext;
+use crate::catalog::{embedded, overlay::Overlay};
+use crate::system::{detect, doctor};
+use anyhow::Result;
+use crossterm::event::{self, Event, KeyCode};
+use crossterm::execute;
+use crossterm::terminal::{
+    disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
+};
+use ratatui::prelude::*;
+use std::io;
+use std::time::Duration;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Screen {
+    Home,
+    Catalog,
+    Doctor,
+    Guides,
+    Settings,
+}
+
+pub struct TuiState {
+    pub screen: Screen,
+    pub menu_idx: usize,
+    pub should_quit: bool,
+    pub catalog: Option<crate::catalog::model::Catalog>,
+    pub doctor_checks: Option<Vec<doctor::CheckResult>>,
+}
+
+impl TuiState {
+    pub fn new() -> Self {
+        Self {
+            screen: Screen::Home,
+            menu_idx: 0,
+            should_quit: false,
+            catalog: None,
+            doctor_checks: None,
+        }
+    }
+
+    fn enter(&mut self, screen: Screen) {
+        self.screen = screen;
+        match self.screen {
+            Screen::Catalog => {
+                if self.catalog.is_none() {
+                    if let Ok(mut cat) = embedded::load_embedded() {
+                        if let Ok(ov) = Overlay::load() {
+                            ov.apply_to(&mut cat);
+                        }
+                        self.catalog = Some(cat);
+                    }
+                }
+            }
+            Screen::Doctor => {
+                if self.doctor_checks.is_none() {
+                    let info = detect::detect();
+                    self.doctor_checks = Some(doctor::run_checks(&info));
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+pub fn run(ctx: AppContext) -> Result<()> {
+    enable_raw_mode()?;
+    let mut stdout = io::stdout();
+    execute!(stdout, EnterAlternateScreen)?;
+    let backend = CrosstermBackend::new(stdout);
+    let mut terminal = Terminal::new(backend)?;
+    let mut state = TuiState::new();
+
+    let res = loop {
+        terminal.draw(|f| super::ui::draw(f, &ctx, &state))?;
+        if event::poll(Duration::from_millis(200))? {
+            if let Event::Key(key) = event::read()? {
+                match key.code {
+                    KeyCode::Char('q') => {
+                        if state.screen == Screen::Home {
+                            state.should_quit = true;
+                        } else {
+                            state.screen = Screen::Home;
+                        }
+                    }
+                    KeyCode::Down | KeyCode::Char('j') => {
+                        state.menu_idx = state.menu_idx.saturating_add(1);
+                    }
+                    KeyCode::Up | KeyCode::Char('k') => {
+                        state.menu_idx = state.menu_idx.saturating_sub(1);
+                    }
+                    KeyCode::Enter => match state.screen {
+                        Screen::Home => match state.menu_idx % 6 {
+                            0 => state.enter(Screen::Doctor),
+                            1 => state.enter(Screen::Catalog),
+                            2 => state.enter(Screen::Guides),
+                            3 => state.enter(Screen::Settings),
+                            4 => {
+                                state.catalog = None;
+                                state.doctor_checks = None;
+                                state.enter(Screen::Catalog);
+                            }
+                            _ => state.should_quit = true,
+                        },
+                        _ => state.screen = Screen::Home,
+                    },
+                    _ => {}
+                }
+            }
+        }
+        if state.should_quit {
+            break Ok(());
+        }
+    };
+
+    disable_raw_mode()?;
+    execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+    terminal.show_cursor()?;
+    res
+}

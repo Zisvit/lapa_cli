@@ -71,6 +71,19 @@ fn wrap_indented(text: &str, width: usize, indent: &str) -> Vec<Line<'static>> {
     lines
 }
 
+type CellColours = (Option<(u8, u8, u8)>, Option<(u8, u8, u8)>);
+
+fn cell_style((fg, bg): CellColours, scale: f32) -> Style {
+    let mut style = Style::default();
+    if let Some(c) = fg {
+        style = style.fg(tinted(c, scale));
+    }
+    if let Some(c) = bg {
+        style = style.bg(tinted(c, scale));
+    }
+    style
+}
+
 fn tinted(rgb: (u8, u8, u8), scale: f32) -> Color {
     let f = |v: u8| (v as f32 * scale).min(255.0) as u8;
     Color::Rgb(f(rgb.0), f(rgb.1), f(rgb.2))
@@ -151,26 +164,21 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
         let scale = 0.70 + 0.30 * glow;
         let mut spans: Vec<Span> = Vec::new();
         let mut buf = String::new();
-        let mut cur: Option<(u8, u8, u8)> = None;
+        let mut cur: Option<CellColours> = None;
         for cell in row {
-            if Some(cell.fg) != cur {
+            if Some((cell.fg, cell.bg)) != cur {
                 if !buf.is_empty() {
-                    let (r, g, b) = cur.unwrap_or((255, 255, 255));
                     spans.push(Span::styled(
                         std::mem::take(&mut buf),
-                        Style::default().fg(tinted((r, g, b), scale)),
+                        cell_style(cur.unwrap(), scale),
                     ));
                 }
-                cur = Some(cell.fg);
+                cur = Some((cell.fg, cell.bg));
             }
             buf.push(cell.ch);
         }
         if !buf.is_empty() {
-            let (r, g, b) = cur.unwrap_or((255, 255, 255));
-            spans.push(Span::styled(
-                buf,
-                Style::default().fg(tinted((r, g, b), scale)),
-            ));
+            spans.push(Span::styled(buf, cell_style(cur.unwrap(), scale)));
         }
         mascot_lines.push(Line::from(spans));
     }

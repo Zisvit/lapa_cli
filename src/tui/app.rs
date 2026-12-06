@@ -223,30 +223,35 @@ fn edit_overlay_file() -> Result<()> {
 
 pub fn run(ctx: AppContext) -> Result<()> {
     let mut image_states = Vec::new();
-    if let Ok(picker) = ratatui_image::picker::Picker::from_query_stdio() {
-        if picker.protocol_type() != ratatui_image::picker::ProtocolType::Halfblocks {
-            const IMAGES: &[(Screen, &[u8])] = &[
-                (Screen::Home, include_bytes!("../../assets/mimi_home.png")),
-                (
-                    Screen::Catalog,
-                    include_bytes!("../../assets/mimi_catalog.png"),
-                ),
-                (
-                    Screen::Guides,
-                    include_bytes!("../../assets/mimi_guides.png"),
-                ),
-                (
-                    Screen::Doctor,
-                    include_bytes!("../../assets/mimi_doctor.png"),
-                ),
-                (
-                    Screen::Settings,
-                    include_bytes!("../../assets/mimi_settings.png"),
-                ),
-            ];
-            for (screen, bytes) in IMAGES {
-                if let Ok(img) = image::load_from_memory(bytes) {
-                    image_states.push((*screen, picker.new_resize_protocol(img)));
+    let image_enabled = std::env::var("LAPA_IMAGE")
+        .map(|v| v != "0")
+        .unwrap_or(true);
+    if image_enabled {
+        if let Ok(picker) = ratatui_image::picker::Picker::from_query_stdio() {
+            if picker.protocol_type() != ratatui_image::picker::ProtocolType::Halfblocks {
+                const IMAGES: &[(Screen, &[u8])] = &[
+                    (Screen::Home, include_bytes!("../../assets/mimi_home.png")),
+                    (
+                        Screen::Catalog,
+                        include_bytes!("../../assets/mimi_catalog.png"),
+                    ),
+                    (
+                        Screen::Guides,
+                        include_bytes!("../../assets/mimi_guides.png"),
+                    ),
+                    (
+                        Screen::Doctor,
+                        include_bytes!("../../assets/mimi_doctor.png"),
+                    ),
+                    (
+                        Screen::Settings,
+                        include_bytes!("../../assets/mimi_settings.png"),
+                    ),
+                ];
+                for (screen, bytes) in IMAGES {
+                    if let Ok(img) = image::load_from_memory(bytes) {
+                        image_states.push((*screen, picker.new_resize_protocol(img)));
+                    }
                 }
             }
         }

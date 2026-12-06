@@ -212,6 +212,9 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
             .direction(Direction::Vertical)
             .constraints([Constraint::Min(6), Constraint::Length(8)])
             .split(mascot_inner);
+        // Terminal graphics are placements that survive buffer diffs, so wipe the
+        // area first to avoid stacking the previous frame's image under the new one.
+        f.render_widget(Clear, rows[0]);
         f.render_stateful_widget(
             ratatui_image::StatefulImage::default().resize(ratatui_image::Resize::Fit(None)),
             rows[0],

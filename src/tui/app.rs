@@ -21,12 +21,22 @@ pub enum Screen {
     Settings,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CatalogView {
+    Categories,
+    Utilities,
+}
+
 pub struct TuiState {
     pub screen: Screen,
     pub menu_idx: usize,
     pub should_quit: bool,
     pub catalog: Option<crate::catalog::model::Catalog>,
     pub doctor_checks: Option<Vec<doctor::CheckResult>>,
+    pub tick: usize,
+    pub catalog_view: CatalogView,
+    pub selected_category: Option<String>,
+    pub catalog_idx: usize,
 }
 
 impl TuiState {
@@ -37,6 +47,10 @@ impl TuiState {
             should_quit: false,
             catalog: None,
             doctor_checks: None,
+            tick: 0,
+            catalog_view: CatalogView::Categories,
+            selected_category: None,
+            catalog_idx: 0,
         }
     }
 
@@ -119,18 +133,32 @@ pub fn run(ctx: AppContext) -> Result<()> {
                             state.should_quit = true;
                         }
                     }
-                    (false, KeyCode::Char('q')) => {
+                    (false, KeyCode::Char('q')) | (false, KeyCode::Esc) => {
                         if state.screen == Screen::Home {
                             state.should_quit = true;
+                        } else if state.screen == Screen::Catalog
+                            && state.catalog_view == CatalogView::Utilities
+                        {
+                            state.catalog_view = CatalogView::Categories;
+                            state.selected_category = None;
+                            state.catalog_idx = 0;
                         } else {
                             state.screen = Screen::Home;
                         }
                     }
                     (false, KeyCode::Down) | (false, KeyCode::Char('j')) => {
-                        state.menu_idx = state.menu_idx.saturating_add(1);
+                        if state.screen == Screen::Catalog {
+                            state.catalog_idx = state.catalog_idx.saturating_add(1);
+                        } else {
+                            state.menu_idx = state.menu_idx.saturating_add(1);
+                        }
                     }
                     (false, KeyCode::Up) | (false, KeyCode::Char('k')) => {
-                        state.menu_idx = state.menu_idx.saturating_sub(1);
+                        if state.screen == Screen::Catalog {
+                            state.catalog_idx = state.catalog_idx.saturating_sub(1);
+                        } else {
+                            state.menu_idx = state.menu_idx.saturating_sub(1);
+                        }
                     }
                     (false, KeyCode::Char('e')) => {
                         if matches!(state.screen, Screen::Catalog | Screen::Settings) {
@@ -148,22 +176,48 @@ pub fn run(ctx: AppContext) -> Result<()> {
                     (false, KeyCode::Enter) => match state.screen {
                         Screen::Home => match state.menu_idx % 6 {
                             0 => state.enter(Screen::Doctor),
-                            1 => state.enter(Screen::Catalog),
+                            1 => {
+                                state.catalog_view = CatalogView::Categories;
+                                state.selected_category = None;
+                                state.catalog_idx = 0;
+                                state.enter(Screen::Catalog);
+                            }
                             2 => state.enter(Screen::Guides),
                             3 => state.enter(Screen::Settings),
                             4 => {
                                 state.catalog = None;
                                 state.doctor_checks = None;
+                                state.catalog_view = CatalogView::Categories;
+                                state.selected_category = None;
+                                state.catalog_idx = 0;
                                 state.enter(Screen::Catalog);
                             }
                             _ => state.should_quit = true,
                         },
+                        Screen::Catalog => {
+                            if state.catalog_view == CatalogView::Categories {
+                                if let Some(cat) = &state.catalog {
+                                    let cats = &cat.categories;
+                                    if !cats.is_empty() {
+                                        let idx = state.catalog_idx.min(cats.len() - 1);
+                                        state.selected_category = Some(cats[idx].id.clone());
+                                        state.catalog_view = CatalogView::Utilities;
+                                        state.catalog_idx = 0;
+                                    }
+                                }
+                            } else {
+                                state.catalog_view = CatalogView::Categories;
+                                state.selected_category = None;
+                                state.catalog_idx = 0;
+                            }
+                        }
                         _ => state.screen = Screen::Home,
                     },
                     _ => {}
                 }
             }
         }
+        state.tick = state.tick.wrapping_add(1);
         if state.should_quit {
             break Ok(());
         }

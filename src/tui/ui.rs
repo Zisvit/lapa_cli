@@ -1,4 +1,4 @@
-use super::app::{Screen, TuiState};
+use super::app::{CatalogView, Screen, TuiState};
 use crate::app::AppContext;
 use crate::i18n::pick;
 use crate::lapa::{mascot::Mood, voice};
@@ -13,7 +13,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
 
     let main = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Min(40), Constraint::Length(30)])
+        .constraints([Constraint::Min(40), Constraint::Length(34)])
         .split(outer[0]);
 
     let mood = match state.screen {
@@ -23,13 +23,17 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         Screen::Guides => Mood::Think,
         Screen::Settings => Mood::Ok,
     };
-    let mascot = format!("{}\n\n{}", mood.art(), voice::line(ctx.lang, mood));
+    let mascot = format!(
+        "{}\n\n{}",
+        mood.frame(state.tick),
+        voice::line(ctx.lang, mood)
+    );
     f.render_widget(
         Paragraph::new(mascot)
             .block(
                 Block::default()
                     .borders(Borders::ALL)
-                    .title(pick(ctx.lang, "Лапа", "Lapa")),
+                    .title(pick(ctx.lang, " Лапа ", " Lapa ")),
             )
             .wrap(Wrap { trim: false }),
         main[1],
@@ -63,34 +67,100 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
             f.render_widget(list, content_area);
         }
         Screen::Catalog => {
-            let lines: Vec<ListItem> = if let Some(cat) = &state.catalog {
-                cat.utilities
-                    .iter()
-                    .take(200)
-                    .map(|u| {
-                        let summary = if ctx.lang == crate::i18n::Lang::Ru {
-                            &u.summary_ru
+            let title = pick(ctx.lang, "Каталог", "Catalog");
+            if let Some(cat) = &state.catalog {
+                match state.catalog_view {
+                    CatalogView::Categories => {
+                        let mut items: Vec<ListItem> = Vec::new();
+                        let total = cat.categories.len();
+                        let idx = if total == 0 {
+                            0
                         } else {
-                            &u.summary_en
+                            state.catalog_idx.min(total - 1)
                         };
-                        ListItem::new(format!("{} [{}] - {}", u.name, u.category, summary))
-                    })
-                    .collect()
+                        for (i, c) in cat.categories.iter().enumerate() {
+                            let name = if ctx.lang == crate::i18n::Lang::Ru {
+                                &c.name_ru
+                            } else {
+                                &c.name_en
+                            };
+                            let desc = if ctx.lang == crate::i18n::Lang::Ru {
+                                &c.description_ru
+                            } else {
+                                &c.description_en
+                            };
+                            let count = cat.by_category(&c.id).len();
+                            let prefix = if i == idx { "> " } else { "  " };
+                            let line = if desc.is_empty() {
+                                format!("{prefix}{name} ({count})")
+                            } else {
+                                format!("{prefix}{name} ({count}) — {desc}")
+                            };
+                            items.push(ListItem::new(line));
+                        }
+                        let block = Block::default().borders(Borders::ALL).title(format!(
+                            "{} — {}",
+                            title,
+                            pick(ctx.lang, "выбери категорию", "choose a category")
+                        ));
+                        f.render_widget(List::new(items).block(block), content_area);
+                    }
+                    CatalogView::Utilities => {
+                        let mut items: Vec<ListItem> = Vec::new();
+                        let selected = state.selected_category.as_deref().unwrap_or("");
+                        let cat_name = cat
+                            .categories
+                            .iter()
+                            .find(|c| c.id == selected)
+                            .map(|c| {
+                                if ctx.lang == crate::i18n::Lang::Ru {
+                                    c.name_ru.as_str()
+                                } else {
+                                    c.name_en.as_str()
+                                }
+                            })
+                            .unwrap_or(selected);
+                        let utils = cat.by_category(selected);
+                        let total = utils.len();
+                        let idx = if total == 0 {
+                            0
+                        } else {
+                            state.catalog_idx.min(total - 1)
+                        };
+                        if utils.is_empty() {
+                            items.push(ListItem::new(pick(ctx.lang, "  (пусто)", "  (empty)")));
+                        } else {
+                            for (i, u) in utils.iter().enumerate() {
+                                let summary = if ctx.lang == crate::i18n::Lang::Ru {
+                                    &u.summary_ru
+                                } else {
+                                    &u.summary_en
+                                };
+                                let prefix = if i == idx { "> " } else { "  " };
+                                let mark = match u.danger {
+                                    crate::catalog::model::Danger::Safe => " ",
+                                    crate::catalog::model::Danger::Caution => "~",
+                                    crate::catalog::model::Danger::Danger => "!",
+                                };
+                                items.push(ListItem::new(format!(
+                                    "{prefix}[{mark}] {} — {}",
+                                    u.name, summary
+                                )));
+                            }
+                        }
+                        let block = Block::default()
+                            .borders(Borders::ALL)
+                            .title(format!("{} / {} ({})", title, cat_name, total));
+                        f.render_widget(List::new(items).block(block), content_area);
+                    }
+                }
             } else {
-                vec![ListItem::new(pick(
-                    ctx.lang,
-                    "Каталог не загружен",
-                    "Catalog not loaded",
-                ))]
-            };
-            f.render_widget(
-                List::new(lines).block(Block::default().borders(Borders::ALL).title(pick(
-                    ctx.lang,
-                    "Каталог",
-                    "Catalog",
-                ))),
-                content_area,
-            );
+                f.render_widget(
+                    Paragraph::new(pick(ctx.lang, "Каталог не загружен", "Catalog not loaded"))
+                        .block(Block::default().borders(Borders::ALL).title(title)),
+                    content_area,
+                );
+            }
         }
         Screen::Doctor => {
             let lines: Vec<ListItem> = if let Some(checks) = &state.doctor_checks {
@@ -154,10 +224,22 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         }
     }
     let help = match state.screen {
-        Screen::Catalog | Screen::Settings => pick(
+        Screen::Catalog => match state.catalog_view {
+            CatalogView::Categories => pick(
+                ctx.lang,
+                "↑↓/jk выбрать категорию · Enter открыть · e overlay · q назад · Ctrl+C/X выход",
+                "↑↓/jk choose category · Enter open · e overlay · q back · Ctrl+C/X quit",
+            ),
+            CatalogView::Utilities => pick(
+                ctx.lang,
+                "↑↓/jk выбрать утилиту · Enter/q назад к категориям · e overlay · Ctrl+C/X выход",
+                "↑↓/jk choose utility · Enter/q back to categories · e overlay · Ctrl+C/X quit",
+            ),
+        },
+        Screen::Settings => pick(
             ctx.lang,
-            "↑↓/jk навигация · Enter выбрать · e overlay · q назад · Ctrl+C/X выход · Ctrl+Z пауза",
-            "↑↓/jk navigate · Enter select · e overlay · q back · Ctrl+C/X quit · Ctrl+Z suspend",
+            "e overlay · q назад · Ctrl+C/X выход · Ctrl+Z пауза",
+            "e overlay · q back · Ctrl+C/X quit · Ctrl+Z suspend",
         ),
         _ => pick(
             ctx.lang,

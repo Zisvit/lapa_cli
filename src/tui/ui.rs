@@ -71,32 +71,37 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         Screen::Guides => Mood::Think,
         Screen::Settings => Mood::Ok,
     };
-    let mascot_art = mood.frame(state.tick).trim_matches('\n').to_string();
+    let mascot_art = mood.frame(state.tick).trim_matches('\n');
     let voice_line = voice::line(ctx.lang, mood);
-    let mascot = Paragraph::new(vec![
-        Line::from(""),
-        Line::from(Span::styled(mascot_art, Style::default().fg(accent2()))),
-        Line::from(""),
-        Line::from(Span::styled(
-            format!("  \"{}\"", voice_line),
-            Style::default().fg(accent()).italic(),
-        )),
-    ])
-    .block(
-        Block::default()
-            .borders(Borders::ALL)
-            .border_type(BorderType::Rounded)
-            .border_style(Style::default().fg(accent2()))
-            .title(Span::styled(
-                pick(ctx.lang, " Лапа ", " Lapa "),
-                Style::default().fg(accent2()).bold(),
-            ))
-            .title_bottom(Span::styled(
-                pick(ctx.lang, " helper mode ", " helper mode "),
-                Style::default().fg(dim()),
-            )),
-    )
-    .wrap(Wrap { trim: false });
+    let mut mascot_lines: Vec<Line> = Vec::new();
+    mascot_lines.push(Line::from(""));
+    for line in mascot_art.lines() {
+        mascot_lines.push(Line::from(Span::styled(
+            line.to_string(),
+            Style::default().fg(accent2()),
+        )));
+    }
+    mascot_lines.push(Line::from(""));
+    mascot_lines.push(Line::from(Span::styled(
+        format!("  \"{}\"", voice_line),
+        Style::default().fg(accent()).italic(),
+    )));
+    let mascot = Paragraph::new(mascot_lines)
+        .block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
+                .border_style(Style::default().fg(accent2()))
+                .title(Span::styled(
+                    pick(ctx.lang, " Лапа ", " Lapa "),
+                    Style::default().fg(accent2()).bold(),
+                ))
+                .title_bottom(Span::styled(
+                    pick(ctx.lang, " helper mode ", " helper mode "),
+                    Style::default().fg(dim()),
+                )),
+        )
+        .wrap(Wrap { trim: false });
     f.render_widget(mascot, main[1]);
 
     let content_area = main[0];

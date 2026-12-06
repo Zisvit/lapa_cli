@@ -109,114 +109,118 @@ pub fn run(ctx: AppContext) -> Result<()> {
 
     let res = loop {
         terminal.draw(|f| super::ui::draw(f, &ctx, &state))?;
-        if event::poll(Duration::from_millis(200))? {
-            if let Event::Key(key) = event::read()? {
-                let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
-                match (ctrl, key.code) {
-                    (true, KeyCode::Char('c')) | (true, KeyCode::Char('x')) => {
-                        state.should_quit = true;
-                    }
-                    (true, KeyCode::Char('z')) => {
-                        #[cfg(unix)]
-                        {
-                            disable_raw_mode()?;
-                            execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
-                            terminal.show_cursor()?;
-                            let _ = Command::new("kill")
-                                .args(["-s", "TSTP", &std::process::id().to_string()])
-                                .status();
-                            // resumed
-                            enable_raw_mode()?;
-                            execute!(terminal.backend_mut(), EnterAlternateScreen)?;
-                            terminal.clear()?;
-                        }
-                        #[cfg(not(unix))]
-                        {
+        if event::poll(Duration::from_millis(80))? {
+            match event::read()? {
+                Event::Key(key) => {
+                    let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+                    match (ctrl, key.code) {
+                        (true, KeyCode::Char('c')) | (true, KeyCode::Char('x')) => {
                             state.should_quit = true;
                         }
-                    }
-                    (false, KeyCode::Char('q')) | (false, KeyCode::Esc) => {
-                        if state.screen == Screen::Home {
-                            state.should_quit = true;
-                        } else if state.screen == Screen::Catalog
-                            && state.catalog_view == CatalogView::Utilities
-                        {
-                            state.catalog_view = CatalogView::Categories;
-                            state.selected_category = None;
-                            state.catalog_idx = 0;
-                        } else {
-                            state.screen = Screen::Home;
+                        (true, KeyCode::Char('z')) => {
+                            #[cfg(unix)]
+                            {
+                                disable_raw_mode()?;
+                                execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+                                terminal.show_cursor()?;
+                                let _ = Command::new("kill")
+                                    .args(["-s", "TSTP", &std::process::id().to_string()])
+                                    .status();
+                                // resumed
+                                enable_raw_mode()?;
+                                execute!(terminal.backend_mut(), EnterAlternateScreen)?;
+                                terminal.clear()?;
+                            }
+                            #[cfg(not(unix))]
+                            {
+                                state.should_quit = true;
+                            }
                         }
-                    }
-                    (false, KeyCode::Down) | (false, KeyCode::Char('j')) => {
-                        if state.screen == Screen::Catalog {
-                            state.catalog_idx = state.catalog_idx.saturating_add(1);
-                        } else {
-                            state.menu_idx = state.menu_idx.saturating_add(1);
-                        }
-                    }
-                    (false, KeyCode::Up) | (false, KeyCode::Char('k')) => {
-                        if state.screen == Screen::Catalog {
-                            state.catalog_idx = state.catalog_idx.saturating_sub(1);
-                        } else {
-                            state.menu_idx = state.menu_idx.saturating_sub(1);
-                        }
-                    }
-                    (false, KeyCode::Char('e')) => {
-                        if matches!(state.screen, Screen::Catalog | Screen::Settings) {
-                            disable_raw_mode()?;
-                            execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
-                            terminal.show_cursor()?;
-                            let _ = edit_overlay_file();
-                            enable_raw_mode()?;
-                            execute!(terminal.backend_mut(), EnterAlternateScreen)?;
-                            terminal.clear()?;
-                            state.catalog = None;
-                            state.enter(Screen::Catalog);
-                        }
-                    }
-                    (false, KeyCode::Enter) => match state.screen {
-                        Screen::Home => match state.menu_idx % 6 {
-                            0 => state.enter(Screen::Doctor),
-                            1 => {
+                        (false, KeyCode::Char('q')) | (false, KeyCode::Esc) => {
+                            if state.screen == Screen::Home {
+                                state.should_quit = true;
+                            } else if state.screen == Screen::Catalog
+                                && state.catalog_view == CatalogView::Utilities
+                            {
                                 state.catalog_view = CatalogView::Categories;
                                 state.selected_category = None;
                                 state.catalog_idx = 0;
-                                state.enter(Screen::Catalog);
-                            }
-                            2 => state.enter(Screen::Guides),
-                            3 => state.enter(Screen::Settings),
-                            4 => {
-                                state.catalog = None;
-                                state.doctor_checks = None;
-                                state.catalog_view = CatalogView::Categories;
-                                state.selected_category = None;
-                                state.catalog_idx = 0;
-                                state.enter(Screen::Catalog);
-                            }
-                            _ => state.should_quit = true,
-                        },
-                        Screen::Catalog => {
-                            if state.catalog_view == CatalogView::Categories {
-                                if let Some(cat) = &state.catalog {
-                                    let cats = &cat.categories;
-                                    if !cats.is_empty() {
-                                        let idx = state.catalog_idx.min(cats.len() - 1);
-                                        state.selected_category = Some(cats[idx].id.clone());
-                                        state.catalog_view = CatalogView::Utilities;
-                                        state.catalog_idx = 0;
-                                    }
-                                }
                             } else {
-                                state.catalog_view = CatalogView::Categories;
-                                state.selected_category = None;
-                                state.catalog_idx = 0;
+                                state.screen = Screen::Home;
                             }
                         }
-                        _ => state.screen = Screen::Home,
-                    },
-                    _ => {}
+                        (false, KeyCode::Down) | (false, KeyCode::Char('j')) => {
+                            if state.screen == Screen::Catalog {
+                                state.catalog_idx = state.catalog_idx.saturating_add(1);
+                            } else {
+                                state.menu_idx = state.menu_idx.saturating_add(1);
+                            }
+                        }
+                        (false, KeyCode::Up) | (false, KeyCode::Char('k')) => {
+                            if state.screen == Screen::Catalog {
+                                state.catalog_idx = state.catalog_idx.saturating_sub(1);
+                            } else {
+                                state.menu_idx = state.menu_idx.saturating_sub(1);
+                            }
+                        }
+                        (false, KeyCode::Char('e')) => {
+                            if matches!(state.screen, Screen::Catalog | Screen::Settings) {
+                                disable_raw_mode()?;
+                                execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+                                terminal.show_cursor()?;
+                                let _ = edit_overlay_file();
+                                enable_raw_mode()?;
+                                execute!(terminal.backend_mut(), EnterAlternateScreen)?;
+                                terminal.clear()?;
+                                state.catalog = None;
+                                state.enter(Screen::Catalog);
+                            }
+                        }
+                        (false, KeyCode::Enter) => match state.screen {
+                            Screen::Home => match state.menu_idx % 6 {
+                                0 => state.enter(Screen::Doctor),
+                                1 => {
+                                    state.catalog_view = CatalogView::Categories;
+                                    state.selected_category = None;
+                                    state.catalog_idx = 0;
+                                    state.enter(Screen::Catalog);
+                                }
+                                2 => state.enter(Screen::Guides),
+                                3 => state.enter(Screen::Settings),
+                                4 => {
+                                    state.catalog = None;
+                                    state.doctor_checks = None;
+                                    state.catalog_view = CatalogView::Categories;
+                                    state.selected_category = None;
+                                    state.catalog_idx = 0;
+                                    state.enter(Screen::Catalog);
+                                }
+                                _ => state.should_quit = true,
+                            },
+                            Screen::Catalog => {
+                                if state.catalog_view == CatalogView::Categories {
+                                    if let Some(cat) = &state.catalog {
+                                        let cats = &cat.categories;
+                                        if !cats.is_empty() {
+                                            let idx = state.catalog_idx.min(cats.len() - 1);
+                                            state.selected_category = Some(cats[idx].id.clone());
+                                            state.catalog_view = CatalogView::Utilities;
+                                            state.catalog_idx = 0;
+                                        }
+                                    }
+                                } else {
+                                    state.catalog_view = CatalogView::Categories;
+                                    state.selected_category = None;
+                                    state.catalog_idx = 0;
+                                }
+                            }
+                            _ => state.screen = Screen::Home,
+                        },
+                        _ => {}
+                    }
                 }
+                Event::Resize(_, _) => {}
+                _ => {}
             }
         }
         state.tick = state.tick.wrapping_add(1);

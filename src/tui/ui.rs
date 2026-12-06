@@ -21,6 +21,34 @@ fn caution() -> Color {
     Color::Rgb(255, 210, 120)
 }
 
+fn pulse(tick: usize, base: u8, amp: u8, speed: usize) -> u8 {
+    let t = (tick % (speed * 2)) as f32;
+    let phase = if t < speed as f32 {
+        t / speed as f32
+    } else {
+        2.0 - t / speed as f32
+    };
+    (base as f32 + amp as f32 * phase).min(255.0) as u8
+}
+
+fn accent_pulse(tick: usize) -> Color {
+    Color::Rgb(255, pulse(tick, 170, 30, 18), pulse(tick, 80, 40, 18))
+}
+
+fn accent2_pulse(tick: usize) -> Color {
+    Color::Rgb(pulse(tick, 110, 30, 16), 220, pulse(tick, 170, 35, 16))
+}
+
+fn spinner(tick: usize) -> &'static str {
+    const S: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+    S[tick % S.len()]
+}
+
+fn sparkle(tick: usize, i: usize) -> &'static str {
+    const S: [&str; 6] = [" ", "·", "✦", "✧", "·", " "];
+    S[(tick / 3 + i * 2) % S.len()]
+}
+
 pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
     let outer = Layout::default()
         .direction(Direction::Vertical)
@@ -42,20 +70,36 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         " ЛАПА — терминальный помощник ",
         " LAPA — terminal helper ",
     );
+    let spin = spinner(state.tick);
+    let paw_trail = match state.tick % 8 {
+        0 => " 🐾  ·    ",
+        1 => "  🐾 ·    ",
+        2 => "   🐾·    ",
+        3 => "    ·🐾   ",
+        4 => "    · 🐾  ",
+        5 => "    ·  🐾 ",
+        6 => "   ·   🐾 ",
+        _ => "  ·    🐾 ",
+    };
     let header = Paragraph::new(Line::from(vec![
-        Span::styled(title, Style::default().fg(accent()).bold()),
+        Span::styled(
+            format!(" {spin}"),
+            Style::default().fg(accent2_pulse(state.tick)).bold(),
+        ),
+        Span::styled(title, Style::default().fg(accent_pulse(state.tick)).bold()),
         Span::styled("  ", Style::default()),
         Span::styled(subtitle, Style::default().fg(dim())),
         Span::styled(
             format!("  v{}", env!("CARGO_PKG_VERSION")),
             Style::default().fg(dim()),
         ),
+        Span::styled(paw_trail, Style::default().fg(accent2_pulse(state.tick))),
     ]))
     .block(
         Block::default()
             .borders(Borders::ALL)
             .border_type(BorderType::Rounded)
-            .border_style(Style::default().fg(accent())),
+            .border_style(Style::default().fg(accent_pulse(state.tick))),
     );
     f.render_widget(header, outer[0]);
 
@@ -71,33 +115,72 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
         Screen::Guides => Mood::Think,
         Screen::Settings => Mood::Ok,
     };
-    let mascot_art = mood.frame(state.tick).trim_matches('\n');
+    let mascot_art = mood.frame(state.tick / 6).trim_matches('\n');
     let voice_line = voice::line(ctx.lang, mood);
     let mut mascot_lines: Vec<Line> = Vec::new();
-    mascot_lines.push(Line::from(""));
-    for line in mascot_art.lines() {
+    let spark_top = format!(
+        "  {}    {}    {}    {}",
+        sparkle(state.tick, 0),
+        sparkle(state.tick, 1),
+        sparkle(state.tick, 2),
+        sparkle(state.tick, 3)
+    );
+    mascot_lines.push(Line::from(Span::styled(
+        spark_top,
+        Style::default().fg(accent_pulse(state.tick)),
+    )));
+    for (i, line) in mascot_art.lines().enumerate() {
+        let c = if i % 3 == 0 {
+            accent2_pulse(state.tick)
+        } else if i % 3 == 1 {
+            accent2()
+        } else {
+            Color::Rgb(110, 210, 180)
+        };
         mascot_lines.push(Line::from(Span::styled(
-            line.to_string(),
-            Style::default().fg(accent2()),
+            format!(" {}", line),
+            Style::default().fg(c),
         )));
     }
-    mascot_lines.push(Line::from(""));
     mascot_lines.push(Line::from(Span::styled(
-        format!("  \"{}\"", voice_line),
-        Style::default().fg(accent()).italic(),
+        format!(
+            "  {}    {}    {}    {}",
+            sparkle(state.tick, 4),
+            sparkle(state.tick, 5),
+            sparkle(state.tick, 6),
+            sparkle(state.tick, 7)
+        ),
+        Style::default().fg(accent_pulse(state.tick)),
+    )));
+    let shown = {
+        let full = voice_line.chars().count();
+        let visible = ((state.tick / 2) % (full + 18)).min(full);
+        voice_line.chars().take(visible).collect::<String>()
+    };
+    mascot_lines.push(Line::from(Span::styled(
+        format!(
+            "  \"{}{}\"",
+            shown,
+            if shown.chars().count() < voice_line.chars().count() {
+                "▌"
+            } else {
+                ""
+            }
+        ),
+        Style::default().fg(accent_pulse(state.tick)).italic(),
     )));
     let mascot = Paragraph::new(mascot_lines)
         .block(
             Block::default()
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
-                .border_style(Style::default().fg(accent2()))
+                .border_style(Style::default().fg(accent2_pulse(state.tick)))
                 .title(Span::styled(
-                    pick(ctx.lang, " Лапа ", " Lapa "),
-                    Style::default().fg(accent2()).bold(),
+                    pick(ctx.lang, " Лапа ✦ ", " Lapa ✦ "),
+                    Style::default().fg(accent2_pulse(state.tick)).bold(),
                 ))
                 .title_bottom(Span::styled(
-                    pick(ctx.lang, " helper mode ", " helper mode "),
+                    pick(ctx.lang, " neko-helper mode ", " neko-helper mode "),
                     Style::default().fg(dim()),
                 )),
         )
@@ -509,12 +592,21 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &TuiState) {
             " ↑↓/jk navigate  Enter select  q back/quit  Ctrl+C/X quit  Ctrl+Z suspend ",
         ),
     };
+    let hint = format!("{} ", spinner(state.tick));
     f.render_widget(
-        Paragraph::new(Span::styled(help, Style::default().fg(dim()))).block(
+        Paragraph::new(Line::from(vec![
+            Span::styled(hint, Style::default().fg(accent2_pulse(state.tick))),
+            Span::styled(help, Style::default().fg(dim())),
+        ]))
+        .block(
             Block::default()
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
-                .border_style(Style::default().fg(Color::Rgb(70, 75, 90))),
+                .border_style(Style::default().fg(Color::Rgb(
+                    pulse(state.tick, 60, 20, 20),
+                    pulse(state.tick, 70, 20, 20),
+                    pulse(state.tick, 95, 20, 20),
+                ))),
         ),
         outer[2],
     );

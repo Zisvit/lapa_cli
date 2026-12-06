@@ -797,10 +797,7 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
 
 fn mood_for(state: &TuiState) -> Mood {
     match state.screen {
-        Screen::Home => {
-            const HOME_MOODS: [Mood; 4] = [Mood::Wave, Mood::Think, Mood::Ok, Mood::Sleep];
-            HOME_MOODS[(state.tick / 120) % HOME_MOODS.len()]
-        }
+        Screen::Home => Mood::Ok,
         Screen::Doctor => {
             let checks = state.doctor_checks.as_deref().unwrap_or(&[]);
             if checks.iter().any(|c| matches!(c.status, Status::Fail)) {

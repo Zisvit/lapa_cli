@@ -1,1 +1,4 @@
-//! TODO module stub
+pub mod mascot;
+pub mod voice;
+#[allow(unused_imports)]
+pub use mascot::Mood;

@@ -37,6 +37,7 @@ pub struct TuiState {
     pub catalog_view: CatalogView,
     pub selected_category: Option<String>,
     pub catalog_idx: usize,
+    pub sys: crate::system::detect::SystemInfo,
 }
 
 impl TuiState {
@@ -51,6 +52,7 @@ impl TuiState {
             catalog_view: CatalogView::Categories,
             selected_category: None,
             catalog_idx: 0,
+            sys: detect::detect(),
         }
     }
 

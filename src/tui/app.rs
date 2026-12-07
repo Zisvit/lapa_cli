@@ -244,7 +244,11 @@ pub fn run(ctx: AppContext) -> Result<()> {
         .map(|v| v != "0")
         .unwrap_or(true);
     if image_enabled {
-        if let Ok(picker) = ratatui_image::picker::Picker::from_query_stdio() {
+        let mut picker = ratatui_image::picker::Picker::from_fontsize((8, 16));
+        if let Some(pt) = detect_image_protocol() {
+            picker.set_protocol_type(pt);
+        }
+        {
             if picker.protocol_type() != ratatui_image::picker::ProtocolType::Halfblocks {
                 kitty_images = picker.protocol_type() == ratatui_image::picker::ProtocolType::Kitty;
                 const IMAGES: &[(Screen, &[u8])] = &[
@@ -478,5 +482,73 @@ fn handle_mouse(state: &mut TuiState, m: event::MouseEvent) {
             }
         }
         _ => {}
+    }
+}
+
+/// Detect a terminal graphics protocol from environment variables.
+///
+/// Querying the terminal over stdio (ratatui-image's `from_query_stdio`) can
+/// leave stdin in a state where crossterm stops delivering key events, so we
+/// only trust hints from the environment instead.
+fn detect_image_protocol() -> Option<ratatui_image::picker::ProtocolType> {
+    protocol_from_env(
+        &std::env::var("TERM").unwrap_or_default(),
+        &std::env::var("TERM_PROGRAM").unwrap_or_default(),
+        &std::env::var("KITTY_WINDOW_ID").unwrap_or_default(),
+    )
+}
+
+fn protocol_from_env(
+    term: &str,
+    term_program: &str,
+    kitty_window_id: &str,
+) -> Option<ratatui_image::picker::ProtocolType> {
+    use ratatui_image::picker::ProtocolType;
+    let term = term.to_lowercase();
+    let prog = term_program.to_lowercase();
+    if !kitty_window_id.is_empty() || term.contains("kitty") || prog == "ghostty" {
+        return Some(ProtocolType::Kitty);
+    }
+    if prog == "iterm.app" || prog == "wezterm" || prog == "mintty" {
+        return Some(ProtocolType::Iterm2);
+    }
+    if term.contains("sixel") {
+        return Some(ProtocolType::Sixel);
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detects_kitty_from_env() {
+        assert_eq!(
+            protocol_from_env("xterm-kitty", "", ""),
+            Some(ratatui_image::picker::ProtocolType::Kitty)
+        );
+        assert_eq!(
+            protocol_from_env("xterm-256color", "", "1"),
+            Some(ratatui_image::picker::ProtocolType::Kitty)
+        );
+    }
+
+    #[test]
+    fn detects_iterm_and_sixel() {
+        assert_eq!(
+            protocol_from_env("xterm-256color", "iTerm.app", ""),
+            Some(ratatui_image::picker::ProtocolType::Iterm2)
+        );
+        assert_eq!(
+            protocol_from_env("xterm-sixel", "", ""),
+            Some(ratatui_image::picker::ProtocolType::Sixel)
+        );
+    }
+
+    #[test]
+    fn plain_terminal_has_no_graphics() {
+        assert_eq!(protocol_from_env("xterm-256color", "", ""), None);
+        assert_eq!(protocol_from_env("screen-256color", "tmux", ""), None);
     }
 }

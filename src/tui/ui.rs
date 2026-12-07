@@ -143,9 +143,14 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
         header_cols[1],
     );
 
+    let mascot_w = if outer[1].width >= 118 {
+        56
+    } else {
+        (outer[1].width * 2 / 5).clamp(30, 56)
+    };
     let main = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Min(44), Constraint::Length(56)])
+        .constraints([Constraint::Min(44), Constraint::Length(mascot_w)])
         .split(outer[1]);
 
     let mood = mood_for(state);
@@ -187,7 +192,11 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
         Style::default().fg(accent_pulse(state.tick)).italic(),
     )));
     mascot_lines.push(Line::from(""));
-    mascot_lines.extend(wrap_indented(&explanation, 52, "  "));
+    mascot_lines.extend(wrap_indented(
+        &explanation,
+        (mascot_w as usize).saturating_sub(4),
+        "  ",
+    ));
     let mascot_block = Block::default()
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
@@ -203,9 +212,9 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
     let mascot_inner = mascot_block.inner(main[1]);
     f.render_widget(mascot_block, main[1]);
     let proto = state
-        .images
-        .iter_mut()
-        .find(|(screen, _)| *screen == state.screen)
+        .image
+        .as_mut()
+        .filter(|(screen, _)| *screen == state.screen)
         .map(|(_, proto)| proto);
     if let Some(proto) = proto {
         let rows = Layout::default()
@@ -225,7 +234,11 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
             Style::default().fg(accent_pulse(state.tick)).italic(),
         ))];
         tail.push(Line::from(""));
-        tail.extend(wrap_indented(&explanation, 52, "  "));
+        tail.extend(wrap_indented(
+            &explanation,
+            (mascot_w as usize).saturating_sub(4),
+            "  ",
+        ));
         f.render_widget(Paragraph::new(tail), rows[1]);
     } else {
         f.render_widget(

@@ -57,7 +57,9 @@ pub struct TuiState {
     pub home_top_pad: usize,
     pub guides_rect: Option<Rect>,
     pub catalog_rect: Option<Rect>,
-    pub images: Vec<(Screen, ratatui_image::protocol::StatefulProtocol)>,
+    pub picker: Option<ratatui_image::picker::Picker>,
+    pub image_data: Vec<(Screen, image::DynamicImage)>,
+    pub image: Option<(Screen, ratatui_image::protocol::StatefulProtocol)>,
 }
 
 impl TuiState {
@@ -81,8 +83,20 @@ impl TuiState {
             home_top_pad: 0,
             guides_rect: None,
             catalog_rect: None,
-            images: Vec::new(),
+            picker: None,
+            image_data: Vec::new(),
+            image: None,
         }
+    }
+
+    pub fn sync_image(&mut self) {
+        self.image = match (
+            self.picker.as_ref(),
+            self.image_data.iter().find(|(s, _)| *s == self.screen),
+        ) {
+            (Some(p), Some((s, img))) => Some((*s, p.new_resize_protocol(img.clone()))),
+            _ => None,
+        };
     }
 
     fn enter(&mut self, screen: Screen) {
@@ -223,7 +237,8 @@ fn edit_overlay_file() -> Result<()> {
 }
 
 pub fn run(ctx: AppContext) -> Result<()> {
-    let mut image_states = Vec::new();
+    let mut picker_state = None;
+    let mut image_data: Vec<(Screen, image::DynamicImage)> = Vec::new();
     let mut kitty_images = false;
     let image_enabled = std::env::var("LAPA_IMAGE")
         .map(|v| v != "0")
@@ -253,9 +268,10 @@ pub fn run(ctx: AppContext) -> Result<()> {
                 ];
                 for (screen, bytes) in IMAGES {
                     if let Ok(img) = image::load_from_memory(bytes) {
-                        image_states.push((*screen, picker.new_resize_protocol(img)));
+                        image_data.push((*screen, img));
                     }
                 }
+                picker_state = Some(picker);
             }
         }
     }
@@ -265,7 +281,8 @@ pub fn run(ctx: AppContext) -> Result<()> {
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
     let mut state = TuiState::new();
-    state.images = image_states;
+    state.picker = picker_state;
+    state.image_data = image_data;
     let mut last_screen = state.screen;
 
     let res = loop {
@@ -274,11 +291,12 @@ pub fn run(ctx: AppContext) -> Result<()> {
             // Terminal graphics placements survive a buffer redraw, so the
             // previous screen's picture would stay under the new one. Delete
             // kitty placements explicitly and repaint the whole screen.
-            if !state.images.is_empty() {
+            if state.picker.is_some() {
                 if kitty_images {
                     terminal.backend_mut().write_all(b"\x1b_Ga=d,d=A\x1b\\")?;
                 }
                 terminal.clear()?;
+                state.sync_image();
             }
         }
         terminal.draw(|f| super::ui::draw(f, &ctx, &mut state))?;
@@ -311,6 +329,7 @@ pub fn run(ctx: AppContext) -> Result<()> {
                                     EnableMouseCapture
                                 )?;
                                 terminal.clear()?;
+                                state.sync_image();
                             }
                             #[cfg(not(unix))]
                             {
@@ -337,6 +356,7 @@ pub fn run(ctx: AppContext) -> Result<()> {
                                     EnableMouseCapture
                                 )?;
                                 terminal.clear()?;
+                                state.sync_image();
                                 state.catalog = None;
                                 state.enter(Screen::Catalog);
                             }

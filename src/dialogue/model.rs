@@ -94,4 +94,53 @@ en = "About disks"
         assert_eq!(book.events.len(), 1);
         assert_eq!(book.topics.len(), 1);
     }
+
+    #[test]
+    fn round_trip_keeps_singular_table_names() {
+        let book = DialogueBook {
+            version: 1,
+            phrases: vec![Phrase {
+                id: "greet".into(),
+                mood: Mood::Wave,
+                scope: vec!["chat".into()],
+                matches: vec!["привет".into(), "hi".into()],
+                ru: vec!["Привет!".into()],
+                en: vec!["Hi!".into()],
+            }],
+            events: vec![EventLine {
+                id: "doctor_ok".into(),
+                mood: Mood::Ok,
+                ru: "Всё хорошо: {detail}".into(),
+                en: "All good: {detail}".into(),
+            }],
+            topics: vec![Topic {
+                id: "disk".into(),
+                matches: vec!["df".into()],
+                ru: "Про диски".into(),
+                en: "About disks".into(),
+            }],
+        };
+
+        let text = toml::to_string_pretty(&book).unwrap();
+        assert!(text.contains("[[phrase]]"), "{text}");
+        assert!(text.contains("[[event]]"), "{text}");
+        assert!(text.contains("[[topic]]"), "{text}");
+
+        let back: DialogueBook = toml::from_str(&text).unwrap();
+        assert_eq!(back.version, 1);
+        assert_eq!(back.phrases.len(), 1);
+        assert_eq!(back.events.len(), 1);
+        assert_eq!(back.topics.len(), 1);
+        assert_eq!(back.phrases[0].mood, Mood::Wave);
+        assert_eq!(
+            back.phrases[0].matches.first().map(String::as_str),
+            Some("привет")
+        );
+        assert_eq!(
+            back.topics[0].matches.first().map(String::as_str),
+            Some("df")
+        );
+        assert!(back.events[0].ru.contains("{detail}"));
+        assert!(back.events[0].en.contains("{detail}"));
+    }
 }

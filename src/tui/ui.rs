@@ -89,6 +89,51 @@ fn tinted(rgb: (u8, u8, u8), scale: f32) -> Color {
     Color::Rgb(f(rgb.0), f(rgb.1), f(rgb.2))
 }
 
+/// Draw a transparent PNG with alpha-aware half blocks.
+///
+/// `ratatui-image`'s half-block protocol converts with `to_rgb8()`, which
+/// throws alpha away: a transparent background becomes a solid wall of blocks.
+/// Here a cell is left empty when both of its pixels are transparent, so the
+/// terminal background shows through and the character stays recognisable.
+fn render_alpha_halfblocks(f: &mut Frame, img: &image::DynamicImage, area: Rect) {
+    use image::GenericImageView;
+
+    if area.width == 0 || area.height == 0 {
+        return;
+    }
+    let scaled = img.resize_exact(
+        area.width as u32,
+        area.height as u32 * 2,
+        image::imageops::FilterType::Lanczos3,
+    );
+    let buf = f.buffer_mut();
+    for y in 0..area.height as u32 {
+        for x in 0..area.width as u32 {
+            let top = scaled.get_pixel(x, y * 2);
+            let bottom = scaled.get_pixel(x, y * 2 + 1);
+            let top_visible = top[3] >= 128;
+            let bottom_visible = bottom[3] >= 128;
+            let (symbol, fg, bg) = match (top_visible, bottom_visible) {
+                (true, true) => (
+                    "▀",
+                    Color::Rgb(top[0], top[1], top[2]),
+                    Some(Color::Rgb(bottom[0], bottom[1], bottom[2])),
+                ),
+                (true, false) => ("▀", Color::Rgb(top[0], top[1], top[2]), None),
+                (false, true) => ("▄", Color::Rgb(bottom[0], bottom[1], bottom[2]), None),
+                (false, false) => continue,
+            };
+            let cell = buf
+                .cell_mut((area.x + x as u16, area.y + y as u16))
+                .expect("cell inside layout area");
+            cell.set_symbol(symbol).set_fg(fg);
+            if let Some(bg) = bg {
+                cell.set_bg(bg);
+            }
+        }
+    }
+}
+
 pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
     let outer = Layout::default()
         .direction(Direction::Vertical)
@@ -211,12 +256,11 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
         ));
     let mascot_inner = mascot_block.inner(main[1]);
     f.render_widget(mascot_block, main[1]);
-    let proto = state
+    let has_image = state
         .image
-        .as_mut()
-        .filter(|(screen, _)| *screen == state.screen)
-        .map(|(_, proto)| proto);
-    if let Some(proto) = proto {
+        .iter()
+        .any(|(screen, _)| *screen == state.screen);
+    if has_image {
         let rows = Layout::default()
             .direction(Direction::Vertical)
             .constraints([Constraint::Min(6), Constraint::Length(8)])
@@ -224,11 +268,31 @@ pub fn draw(f: &mut Frame, ctx: &AppContext, state: &mut TuiState) {
         // Terminal graphics are placements that survive buffer diffs, so wipe the
         // area first to avoid stacking the previous frame's image under the new one.
         f.render_widget(Clear, rows[0]);
-        f.render_stateful_widget(
-            ratatui_image::StatefulImage::default().resize(ratatui_image::Resize::Fit(None)),
-            rows[0],
-            proto,
-        );
+        let halfblocks = state
+            .picker
+            .as_ref()
+            .map(|p| p.protocol_type() == ratatui_image::picker::ProtocolType::Halfblocks)
+            .unwrap_or(true);
+        if halfblocks {
+            if let Some((_, img)) = state
+                .image_data
+                .iter()
+                .find(|(screen, _)| *screen == state.screen)
+            {
+                render_alpha_halfblocks(f, img, rows[0]);
+            }
+        } else if let Some(proto) = state
+            .image
+            .as_mut()
+            .filter(|(screen, _)| *screen == state.screen)
+            .map(|(_, proto)| proto)
+        {
+            f.render_stateful_widget(
+                ratatui_image::StatefulImage::default().resize(ratatui_image::Resize::Fit(None)),
+                rows[0],
+                proto,
+            );
+        }
         let mut tail: Vec<Line> = vec![Line::from(Span::styled(
             format!("  \"{voice_line}\""),
             Style::default().fg(accent_pulse(state.tick)).italic(),

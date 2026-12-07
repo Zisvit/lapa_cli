@@ -248,36 +248,35 @@ pub fn run(ctx: AppContext) -> Result<()> {
         if let Some(pt) = detect_image_protocol() {
             picker.set_protocol_type(pt);
         }
-        {
-            if picker.protocol_type() != ratatui_image::picker::ProtocolType::Halfblocks {
-                kitty_images = picker.protocol_type() == ratatui_image::picker::ProtocolType::Kitty;
-                const IMAGES: &[(Screen, &[u8])] = &[
-                    (Screen::Home, include_bytes!("../../assets/mimi_home.png")),
-                    (
-                        Screen::Catalog,
-                        include_bytes!("../../assets/mimi_catalog.png"),
-                    ),
-                    (
-                        Screen::Guides,
-                        include_bytes!("../../assets/mimi_guides.png"),
-                    ),
-                    (
-                        Screen::Doctor,
-                        include_bytes!("../../assets/mimi_doctor.png"),
-                    ),
-                    (
-                        Screen::Settings,
-                        include_bytes!("../../assets/mimi_settings.png"),
-                    ),
-                ];
-                for (screen, bytes) in IMAGES {
-                    if let Ok(img) = image::load_from_memory(bytes) {
-                        image_data.push((*screen, img));
-                    }
-                }
-                picker_state = Some(picker);
+        // Halfblocks is a real image renderer (coloured half blocks) and
+        // works in any truecolor terminal. Never exclude it: doing so would
+        // fall back to the unclear braille art on ordinary terminals.
+        kitty_images = picker.protocol_type() == ratatui_image::picker::ProtocolType::Kitty;
+        const IMAGES: &[(Screen, &[u8])] = &[
+            (Screen::Home, include_bytes!("../../assets/mimi_home.png")),
+            (
+                Screen::Catalog,
+                include_bytes!("../../assets/mimi_catalog.png"),
+            ),
+            (
+                Screen::Guides,
+                include_bytes!("../../assets/mimi_guides.png"),
+            ),
+            (
+                Screen::Doctor,
+                include_bytes!("../../assets/mimi_doctor.png"),
+            ),
+            (
+                Screen::Settings,
+                include_bytes!("../../assets/mimi_settings.png"),
+            ),
+        ];
+        for (screen, bytes) in IMAGES {
+            if let Ok(img) = image::load_from_memory(bytes) {
+                image_data.push((*screen, img));
             }
         }
+        picker_state = Some(picker);
     }
     enable_raw_mode()?;
     let mut stdout = io::stdout();
@@ -287,6 +286,7 @@ pub fn run(ctx: AppContext) -> Result<()> {
     let mut state = TuiState::new();
     state.picker = picker_state;
     state.image_data = image_data;
+    state.sync_image();
     let mut last_screen = state.screen;
 
     let res = loop {
@@ -491,6 +491,16 @@ fn handle_mouse(state: &mut TuiState, m: event::MouseEvent) {
 /// leave stdin in a state where crossterm stops delivering key events, so we
 /// only trust hints from the environment instead.
 fn detect_image_protocol() -> Option<ratatui_image::picker::ProtocolType> {
+    // Manual override for terminals whose environment does not advertise
+    // graphics support (e.g. LAPA_PROTOCOL=kitty or =iterm2).
+    if let Ok(forced) = std::env::var("LAPA_PROTOCOL") {
+        return match forced.to_ascii_lowercase().as_str() {
+            "kitty" => Some(ratatui_image::picker::ProtocolType::Kitty),
+            "iterm2" | "iterm" => Some(ratatui_image::picker::ProtocolType::Iterm2),
+            "sixel" => Some(ratatui_image::picker::ProtocolType::Sixel),
+            _ => None, // halfblocks (default)
+        };
+    }
     protocol_from_env(
         &std::env::var("TERM").unwrap_or_default(),
         &std::env::var("TERM_PROGRAM").unwrap_or_default(),

@@ -71,6 +71,17 @@ impl Overlay {
             self.categories.push(c);
         }
     }
+
+    /// Remove an overlay entry by utility name or category id.
+    ///
+    /// Built-in entries are not touched: removing their override simply
+    /// restores the embedded card; user-added entries disappear entirely.
+    pub fn remove(&mut self, name: &str) -> bool {
+        let before = self.categories.len() + self.utilities.len();
+        self.categories.retain(|c| c.id != name);
+        self.utilities.retain(|u| u.name != name);
+        before != self.categories.len() + self.utilities.len()
+    }
 }
 
 #[cfg(test)]
@@ -130,5 +141,74 @@ mod tests {
         overlay.apply_to(&mut base);
         assert_eq!(base.find_utility("apt").unwrap().summary_ru, "новое");
         assert!(base.find_utility("mytool").is_some());
+    }
+
+    fn sample_category(id: &str) -> Category {
+        Category {
+            id: id.into(),
+            name_ru: "Категория".into(),
+            name_en: "Category".into(),
+            description_ru: "".into(),
+            description_en: "".into(),
+        }
+    }
+
+    fn sample_utility(name: &str) -> Utility {
+        Utility {
+            name: name.into(),
+            category: "misc".into(),
+            summary_ru: "описание".into(),
+            summary_en: "description".into(),
+            usage: vec![],
+            examples: vec![],
+            danger: Danger::Safe,
+            os: vec![],
+            see_also: vec![],
+        }
+    }
+
+    #[test]
+    fn remove_by_utility_name_removes_only_that_utility() {
+        const TARGET: &str = "mytool";
+        const OTHER: &str = "othertool";
+        let mut overlay = Overlay {
+            categories: vec![sample_category("misc")],
+            utilities: vec![sample_utility(TARGET), sample_utility(OTHER)],
+        };
+
+        assert!(overlay.remove(TARGET));
+
+        assert!(overlay.utilities.iter().all(|u| u.name != TARGET));
+        assert!(overlay.utilities.iter().any(|u| u.name == OTHER));
+        assert_eq!(overlay.categories.len(), 1);
+    }
+
+    #[test]
+    fn remove_by_category_id_removes_only_that_category() {
+        const TARGET: &str = "misc";
+        const OTHER: &str = "other";
+        let mut overlay = Overlay {
+            categories: vec![sample_category(TARGET), sample_category(OTHER)],
+            utilities: vec![sample_utility("mytool")],
+        };
+
+        assert!(overlay.remove(TARGET));
+
+        assert!(overlay.categories.iter().all(|c| c.id != TARGET));
+        assert!(overlay.categories.iter().any(|c| c.id == OTHER));
+        assert_eq!(overlay.utilities.len(), 1);
+    }
+
+    #[test]
+    fn remove_missing_entry_reports_no_change() {
+        let mut overlay = Overlay {
+            categories: vec![sample_category("misc")],
+            utilities: vec![sample_utility("mytool")],
+        };
+
+        assert!(!overlay.remove("absent"));
+
+        assert_eq!(overlay.categories.len(), 1);
+        assert_eq!(overlay.utilities.len(), 1);
     }
 }

@@ -34,9 +34,15 @@ pub enum Commands {
         category: Option<String>,
         #[arg(long)]
         installed: bool,
+        #[arg(long)]
+        os: Option<String>,
+        #[command(subcommand)]
+        action: Option<CatalogAction>,
     },
     /// Edit a utility/category in $EDITOR (overlay)
     CatalogEdit { name: String },
+    /// Remove an overlay override/addition
+    CatalogReset { name: String },
     /// Scan PATH for installed utilities
     Scan,
     /// Run a guide
@@ -47,6 +53,14 @@ pub enum Commands {
     Clean,
     /// Open TUI
     Tui,
+}
+
+#[derive(Subcommand)]
+pub enum CatalogAction {
+    /// Edit a utility/category in $EDITOR (overlay)
+    Edit { name: String },
+    /// Remove an overlay override/addition
+    Reset { name: String },
 }
 
 pub fn run() -> Result<()> {
@@ -123,7 +137,15 @@ pub fn run() -> Result<()> {
         Commands::Catalog {
             category,
             installed,
+            os,
+            action,
         } => {
+            if let Some(action) = action {
+                return match action {
+                    CatalogAction::Edit { name } => catalog_edit(&name),
+                    CatalogAction::Reset { name } => catalog_reset(&name),
+                };
+            }
             let mut cat = embedded::load_embedded()?;
             Overlay::load()?.apply_to(&mut cat);
             let installed_index = if installed {
@@ -134,6 +156,11 @@ pub fn run() -> Result<()> {
             for u in &cat.utilities {
                 if let Some(ref c) = category {
                     if &u.category != c {
+                        continue;
+                    }
+                }
+                if let Some(ref os) = os {
+                    if !u.os.is_empty() && !u.os.iter().any(|x| x == os) {
                         continue;
                     }
                 }
@@ -163,39 +190,8 @@ pub fn run() -> Result<()> {
             println!("scanned {} tools", tools.len());
             Ok(())
         }
-        Commands::CatalogEdit { name } => {
-            let mut overlay = Overlay::load()?;
-            let mut cat = embedded::load_embedded()?;
-            overlay.apply_to(&mut cat);
-            let editor = std::env::var("EDITOR").unwrap_or_else(|_| "nano".into());
-            let tmp = std::env::temp_dir().join(format!("lapa-{name}.toml"));
-            let initial = if let Some(u) = cat.find_utility(&name) {
-                toml::to_string_pretty(u)?
-            } else if let Some(c) = cat.categories.iter().find(|c| c.id == name) {
-                toml::to_string_pretty(c)?
-            } else {
-                format!(
-                    "name = \"{}\"\ncategory = \"misc\"\nsummary_ru = \"\"\nsummary_en = \"\"\nusage = []\nos = []\nsee_also = []\ndanger = \"safe\"\n",
-                    name
-                )
-            };
-            std::fs::write(&tmp, initial)?;
-            let status = std::process::Command::new(&editor).arg(&tmp).status()?;
-            if !status.success() {
-                bail!("editor exited with error");
-            }
-            let edited = std::fs::read_to_string(&tmp)?;
-            if edited.contains("id =") && !edited.contains("category =") {
-                let c: crate::catalog::model::Category = toml::from_str(&edited)?;
-                overlay.upsert_category(c);
-            } else {
-                let u: crate::catalog::model::Utility = toml::from_str(&edited)?;
-                overlay.upsert_utility(u);
-            }
-            overlay.save()?;
-            println!("saved overlay: {}", Overlay::path().display());
-            Ok(())
-        }
+        Commands::CatalogEdit { name } => catalog_edit(&name),
+        Commands::CatalogReset { name } => catalog_reset(&name),
         Commands::Guide { name } => {
             let g = guides::builtin::all().into_iter().find(|g| g.id == name);
             match g {
@@ -206,4 +202,49 @@ pub fn run() -> Result<()> {
         Commands::Update => guides::runner::run_cli(&guides::builtin::update_guide(), cli.dry_run),
         Commands::Clean => guides::runner::run_cli(&guides::builtin::clean_guide(), cli.dry_run),
     }
+}
+
+fn catalog_edit(name: &str) -> Result<()> {
+    let mut overlay = Overlay::load()?;
+    let mut cat = embedded::load_embedded()?;
+    overlay.apply_to(&mut cat);
+    let editor = std::env::var("EDITOR").unwrap_or_else(|_| "nano".into());
+    let tmp = std::env::temp_dir().join(format!("lapa-{name}.toml"));
+    let initial = if let Some(u) = cat.find_utility(name) {
+        toml::to_string_pretty(u)?
+    } else if let Some(c) = cat.categories.iter().find(|c| c.id == name) {
+        toml::to_string_pretty(c)?
+    } else {
+        format!(
+            "name = \"{}\"\ncategory = \"misc\"\nsummary_ru = \"\"\nsummary_en = \"\"\nusage = []\nos = []\nsee_also = []\ndanger = \"safe\"\n",
+            name
+        )
+    };
+    std::fs::write(&tmp, initial)?;
+    let status = std::process::Command::new(&editor).arg(&tmp).status()?;
+    if !status.success() {
+        bail!("editor exited with error");
+    }
+    let edited = std::fs::read_to_string(&tmp)?;
+    if edited.contains("id =") && !edited.contains("category =") {
+        let c: crate::catalog::model::Category = toml::from_str(&edited)?;
+        overlay.upsert_category(c);
+    } else {
+        let u: crate::catalog::model::Utility = toml::from_str(&edited)?;
+        overlay.upsert_utility(u);
+    }
+    overlay.save()?;
+    println!("saved overlay: {}", Overlay::path().display());
+    Ok(())
+}
+
+fn catalog_reset(name: &str) -> Result<()> {
+    let mut overlay = Overlay::load()?;
+    if overlay.remove(name) {
+        overlay.save()?;
+        println!("removed overlay entry: {name}");
+    } else {
+        println!("no overlay entry for: {name}");
+    }
+    Ok(())
 }

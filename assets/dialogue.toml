@@ -1,0 +1,131 @@
+version = 1
+
+[[phrase]]
+id = "greet"
+mood = "wave"
+scope = ["chat", "hint"]
+matches = ["привет", "здравств", "hello", "hi", "приветик"]
+ru = ["Привет! Я Мими-Лапа. Спроси меня про команду или тему.", "Йо! Чем могу помочь?"]
+en = ["Hi! I'm Mimi-Lapa. Ask me about a command or a topic.", "Hey! What can I do?"]
+
+[[phrase]]
+id = "help"
+mood = "think"
+scope = ["chat"]
+matches = ["помощь", "помоги", "что умеешь", "help", "how"]
+ru = ["Я объясняю команды, веду по гайдам и проверяю систему. Напиши «диск», «пакеты», «логи», «сеть» или «git»."]
+en = ["I explain commands, run guides and check the system. Try 'disk', 'packages', 'logs', 'network' or 'git'."]
+
+[[phrase]]
+id = "thanks"
+mood = "ok"
+scope = ["chat"]
+matches = ["спасибо", "благодарю", "thanks", "thank you"]
+ru = ["Пожалуйста! Спроси ещё, если что-то непонятно."]
+en = ["You're welcome! Ask again if anything is unclear."]
+
+[[phrase]]
+id = "danger"
+mood = "grr"
+scope = ["hint"]
+matches = ["опасно", "danger"]
+ru = ["Грр! Перед опасными действиями я всегда спрашиваю подтверждение."]
+en = ["Grr! I always ask before doing anything risky."]
+
+[[phrase]]
+id = "bye"
+mood = "sleep"
+scope = ["chat"]
+matches = ["пока", "до свидан", "bye", "goodbye"]
+ru = ["До встречи! Я тут, если понадоблюсь."]
+en = ["See you! I'm here when you need me."]
+
+[[event]]
+id = "screen_change"
+mood = "think"
+ru = "Перешли в {detail}. Смотри, что здесь есть."
+en = "We're in {detail}. Take a look around."
+
+[[event]]
+id = "doctor_ok"
+mood = "ok"
+ru = "Проверка закончена: {detail}. Всё выглядит хорошо."
+en = "Checks finished: {detail}. Everything looks good."
+
+[[event]]
+id = "doctor_fail"
+mood = "grr"
+ru = "Нашла проблему: {detail}. Давай разберёмся вместе."
+en = "I found a problem: {detail}. Let's look at it together."
+
+[[event]]
+id = "guide_done"
+mood = "ok"
+ru = "Гайд «{detail}» выполнен. Молодец!"
+en = "Guide '{detail}' is done. Nice work!"
+
+[[event]]
+id = "guide_fail"
+mood = "warn"
+ru = "Гайд «{detail}» прервался. Ничего страшного, посмотрим вывод."
+en = "Guide '{detail}' stopped early. No worries, let's check the output."
+
+[[event]]
+id = "risk"
+mood = "grr"
+ru = "Дальше будет изменение системы: «{detail}». Подтверди, если готов."
+en = "Next step changes the system: '{detail}'. Confirm when ready."
+
+[[topic]]
+id = "disk"
+matches = ["диск", "место", "df", "du", "disk", "space", "раздел"]
+ru = "df показывает свободное место по разделам, du — размер каталогов. lsblk показывает диски и разделы."
+en = "df shows free space per filesystem, du shows directory sizes, lsblk lists disks and partitions."
+
+[[topic]]
+id = "packages"
+matches = ["пакет", "apt", "обнов", "update", "upgrade", "package", "install"]
+ru = "apt update обновляет список пакетов, apt upgrade их обновляет. Сначала обновление списка, потом обновление пакетов."
+en = "apt update refreshes the package list, apt upgrade installs newer versions. List first, upgrade second."
+
+[[topic]]
+id = "logs"
+matches = ["лог", "журнал", "journalctl", "dmesg", "log"]
+ru = "journalctl -p 3 -b показывает ошибки текущей загрузки, dmesg — сообщения ядра."
+en = "journalctl -p 3 -b shows errors from this boot, dmesg shows kernel messages."
+
+[[topic]]
+id = "services"
+matches = ["служб", "сервис", "systemd", "systemctl", "service"]
+ru = "systemctl status имя службы покажет состояние, systemctl --failed — список упавших служб."
+en = "systemctl status NAME shows a service state, systemctl --failed lists failed units."
+
+[[topic]]
+id = "network"
+matches = ["сеть", "интернет", "ip ", "ping", "network", "wifi", "dns"]
+ru = "ip addr показывает адреса, ip route — маршруты, ping проверяет доступность, ss -tuln — открытые порты."
+en = "ip addr shows addresses, ip route shows routes, ping checks reachability, ss -tuln lists listening ports."
+
+[[topic]]
+id = "files"
+matches = ["файл", "каталог", "ls ", "cp ", "mv ", "chmod", "file"]
+ru = "ls список, cp копирует, mv перемещает, chmod меняет права. Перед rm -r я всегда спрошу подтверждение."
+en = "ls lists, cp copies, mv moves, chmod changes permissions. I always ask before rm -r."
+
+[[topic]]
+id = "git"
+matches = ["git", "коммит", "commit", "ветк", "branch"]
+ru = "git status показывает изменения, git add готовит файлы, git commit сохраняет их с сообщением."
+en = "git status shows changes, git add stages files, git commit saves them with a message."
+
+[[topic]]
+id = "processes"
+matches = ["процесс", "top", "ps ", "kill", "process"]
+ru = "ps показывает процессы, top — в реальном времени. kill завершает процесс по PID; сначала убедись, что это он."
+en = "ps lists processes, top shows them live. kill ends a process by PID; check the PID first."
+
+[[topic]]
+id = "cleanup"
+matches = ["очистк", "мусор", "clean", "autoremove", "кэш"]
+ru = "apt clean чистит кэш пакетов, apt autoremove удаляет ненужные зависимости — только после подтверждения."
+en = "apt clean clears the package cache, apt autoremove removes unused dependencies — only after confirmation."

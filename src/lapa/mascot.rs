@@ -1,4 +1,7 @@
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 #[allow(dead_code)]
 pub enum Mood {
     Wave,
@@ -7,6 +10,12 @@ pub enum Mood {
     Warn,
     Grr,
     Sleep,
+}
+
+impl Default for Mood {
+    fn default() -> Self {
+        Mood::Ok
+    }
 }
 
 // Mascot art derived from "Wikikemono" by SODABYTES (CC0).

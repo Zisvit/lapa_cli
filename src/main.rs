@@ -2,6 +2,7 @@ mod app;
 mod catalog;
 mod cli;
 mod config;
+pub mod dialogue;
 mod guides;
 mod i18n;
 mod lapa;

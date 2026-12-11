@@ -1,111 +1,107 @@
-# 🐾 Lapa
+# Лапа / Lapa 🐾
 
-> Кроссплатформенный терминальный помощник на Rust: TUI + CLI, каталог утилит, doctor/scan/guides и безопасные guided-действия.
+`lapa` — терминальный помощник, который превращает хаос установленных утилит в понятный каталог.
 
-`lapa` — это «Лапа» в терминале: дружелюбный помощник, который помогает разобраться в утилитах, понять состояние системы и выполнять типовые действия без магии и скрытого `sudo`.
+Вместо “помню, что в системе есть 300 бинарников, но не помню какие” вы получаете:
+- TUI-интерфейс с поиском, группами и деталями;
+- каталог с описаниями, примерами и “когда использовать”;
+- `doctor` для быстрой диагностики системы;
+- дружелюбного маскота (да, это важно).
+
+> Проект двуязычный: ru/en. Язык выбирается через конфиг/`--lang`.
 
 ## Что умеет
 
-- **TUI по умолчанию** (`lapa`) — маскот, разделы Doctor/Catalog/Guides/Settings/Scan, навигация клавиатурой и мышью.
-- **CLI-команды** — `status`, `doctor`, `explain`, `catalog`, `scan`, `guide`, `update`, `clean`, `catalog-edit`, `catalog-reset`, `tui`.
-- **Курируемый каталог утилит** (17 категорий, 150+ записей) + локальные правки через overlay.
-- **Скан системы** — ищет инструменты в `$PATH`, кэширует найденное, умеет показывать описания `whatis`.
-- **Guided actions** — показывает команды перед запуском, спрашивает подтверждение, явно отмечает уровень риска.
-- **Два языка** — русский по умолчанию, английский через `--lang en` или конфиг.
-- **Редактируемый каталог** — карточки утилит/категорий открываются в `$EDITOR`, overlay хранится локально и может быть сброшен.
-- **Маскот-изображения** — прозрачные PNG по разделам; в обычных терминалах рисуются half-block символами с учётом alpha, в kitty/iTerm2/sixel — нативной графикой.
+- **Сканировать систему**: находит команды из `$PATH` и сопоставляет с каталогом.
+- **Показывать каталог**: категории, описания, примеры, связанные утилиты.
+- **TUI-режим**: быстрый поиск (`/`), группы, избранное, недавние, алиасы.
+- **CLI-режим**: `status`, `doctor`, `explain`, `catalog`, `scan`, `guide`, `update`, `clean`.
+- **Overlay-пользователя**: правки каталога сохраняются в data dir, а не ломают встроенный каталог.
+- **Маскот**: `PNG halfblock` по умолчанию, есть `kitty/iterm2/sixel/auto/off`.
 
 ## Быстрый старт
 
 ```bash
+# сборка
 cargo build --release
-./target/release/lapa          # TUI
-./target/release/lapa status   # CLI
+
+# TUI
+./target/release/lapa
+
+# CLI
+./target/release/lapa status
+./target/release/lapa doctor
+./target/release/lapa explain rg
+./target/release/lapa catalog --installed
+./target/release/lapa scan
 ```
 
-Полезные команды:
+## Команды
 
-```bash
-cargo run -- doctor
-cargo run -- explain apt
-cargo run -- catalog --category packages
-cargo run -- catalog --installed
-cargo run -- scan
-cargo run -- guide update
-cargo run -- update --dry-run
-cargo run -- clean --dry-run
-cargo run -- --lang en explain apt
-cargo run -- catalog edit apt
-cargo run -- catalog reset mytool
+```text
+lapa [--lang ru|en] [--dry-run] <command>
+
+status         Краткая сводка по системе
+doctor         Проверки здоровья системы
+explain        Объяснить утилиту
+catalog        Показать каталог
+catalog-edit   Редактировать запись каталога в $EDITOR (overlay)
+scan           Сканировать PATH
+guide          Запустить гайд
+update         Обновление пакетов (guided)
+clean          Очистка пакетов/кэша (guided)
+tui            Открыть TUI
 ```
 
-## TUI управление
+## TUI: управление
 
-| Клавиша / действие | Что делает |
+| Клавиша | Действие |
 |---|---|
-| `↑`/`↓` или `j`/`k` | Навигация |
-| `Enter` | Открыть / выполнить |
-| `q` / `Esc` | Назад / выход |
-| `e` (Catalog/Settings) | Открыть overlay в `$EDITOR` |
-| `r` (Doctor/Guide) | Перепроверить / запустить |
-| Mouse wheel / click | Скролл и выбор |
-| `Ctrl+C` / `Ctrl+X` | Выход |
-| `Ctrl+Z` (Unix) | Пауза |
+| `j/k` или стрелки | Навигация |
+| `/` | Поиск |
+| `g` | Группы |
+| `Enter` | Детали/действие |
+| `f` | Избранное |
+| `r` | Недавние |
+| `a` | Алиас/override |
+| `?` | Помощь |
+| `q` | Выход |
 
-## Каталог и overlay
+## Конфигурация и данные
 
-Базовый каталог встроен в бинарь (`assets/catalog.toml`). Пользовательские правки сохраняются отдельно:
+Пути зависят от OS (через стандартные config/data dirs):
 
-- Linux/macOS: `~/.local/share/lapa/overlay.toml` (или OS data dir)
-- Windows: `%APPDATA%/lapa/overlay.toml`
+- config: `config.toml` (язык, mascot mode, mascot path, protocol)
+- data: `overlay.json`, пользовательские изменения каталога
 
-```bash
-lapa catalog edit <name-or-category-id>
-lapa catalog reset <name-or-category-id>
-```
-
-Overlay-поля переопределяют встроенные записи по `name` (утилита) или `id` (категория); новые записи добавляются. `reset` возвращает встроенную карточку или удаляет пользовательскую.
-
-## Конфиг
-
-Путь: OS config dir + `lapa/config.toml`
-
-```toml
-lang = "ru"           # ru | en
-show_mascot = true
-confirm_danger = true
-```
-
-## Маскот и графика
-
-Картинки лежат в `assets/mimi_*.png`. По умолчанию Lapa использует half-block рендер с прозрачностью (работает в truecolor-терминалах). Нативный протокол можно выбрать/принудить:
-
-```bash
-LAPA_PROTOCOL=auto   lapa tui  # auto | halfblock | kitty | iterm2 | sixel
-LAPA_PROTOCOL=kitty  lapa tui
-LAPA_PROTOCOL=halfblock lapa tui
-LAPA_PROTOCOL=none   lapa tui
-```
+`LAPA_PROTOCOL` можно включить через env/config для протокольного вывода.
 
 ## Структура проекта
 
 ```text
-.
-├── assets/          # catalog.toml, dialogue.toml, mascot PNG/ASCII frames
-├── src/
-│   ├── main.rs      # точка входа
-│   ├── cli.rs       # CLI команды
-│   ├── app.rs       # TUI/логика приложения
-│   ├── i18n.rs      # локализация
-│   └── config.rs    # конфиг
-├── Cargo.toml
-└── README.md
+src/
+  main.rs      # entrypoint + EPIPE handling
+  cli.rs       # CLI команды
+  tui.rs       # TUI
+  catalog.rs   # каталог/overlay
+  system.rs    # scan/doctor/status
+  guides.rs    # guided flows
+  mascot/      # рендер маскота (kitty/iterm2/sixel/halfblock)
 ```
 
-## Зависимости (Rust)
+## Проверка
 
-`clap`, `ratatui`, `crossterm`, `ratatui-image`, `image`, `serde`/`toml`, `walkdir`, `which`, `dirs`, `anyhow`.
+```bash
+cargo test
+cargo run -- --help
+```
 
-## Статус
+## Ограничения
 
-Основная цель — Debian/Linux. На других ОС доступны базовые сценарии (catalog/scan/doctor) и безопасные guided-действия при наличии поддерживаемого provider.
+- Набор утилит/гайдов зависит от локальной системы.
+- Некоторые guided-действия (update/clean) зависят от пакетного менеджера и прав.
+- Маскот в графических протоколах зависит от возможностей терминала.
+
+## Лицензия
+
+См. репозиторий/файлы лицензии, если добавлены.
